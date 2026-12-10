@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#132f5c">
+<title>Yavuz Selim'in Robot Atölyesi</title>
+<meta name="description" content="9 yaş için blok tabanlı robot kodlama oyunu: sıralama, hata ayıklama, döngüler, fonksiyonlar, koşullar ve değişkenler.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Robot Atölyesi — çimenli bir atölye tahtasında küçük robot Pırıl.
+   Gece mavisi zemin, krem kartlar, güneş sarısı vurgular; Baloo 2. */
+:root{--bg1:#132f5c;--bg2:#2563a8;--card:#fff6e3;--ink:#2a2118;--sun:#ffd54a;--txt:#fffaf0;--ok:#2fae5b;--bad:#e8453c;
+--bF:#2f7be8;--bT:#7c4ddb;--bA:#e8930c;--bN:#ef6a1c;--bP:#159947;--bI:#0b8f84;--bW:#d02f7a;--bC:#c81d45}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(130% 90% at 50% 0%,var(--bg2),var(--bg1));color:var(--txt);font:18px/1.35 "Baloo 2",system-ui,sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden;touch-action:manipulation}
+button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
+.wrap{flex:1;overflow-y:auto;padding:16px max(3vw,14px) 28px}
+.inner{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.icon{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none;font-size:26px}
+.icon svg{width:30px;height:30px}
+.icon.off{opacity:.55}
+.btn{min-height:60px;border-radius:18px;padding:0 18px;font-weight:800;font-size:20px;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 5px 0 rgba(0,0,0,.28);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.btn svg{width:26px;height:26px}
+.b-go{background:var(--ok);color:#fff}
+.b-sun{background:var(--sun);color:var(--ink)}
+.b-soft{background:rgba(255,255,255,.18);color:var(--txt)}
+.b-card{background:var(--card);color:var(--ink)}
+.b-red{background:var(--bad);color:#fff}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0;font-weight:800}
+h2{font-size:clamp(24px,3.4vw,34px);margin:0;line-height:1.1}
+p{margin:.3em 0}
+/* home */
+.hero{display:flex;align-items:center;gap:16px}
+.mascot{width:120px;height:120px;flex:none;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.hbubble{background:var(--card);color:var(--ink);border-radius:22px;padding:10px 18px;font-weight:700;font-size:clamp(18px,2.4vw,22px);position:relative}
+.hbubble::before{content:"";position:absolute;left:-12px;top:24px;border:8px solid transparent;border-right:12px solid var(--card)}
+.chgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.chcard{background:var(--card);color:var(--ink);border-radius:22px;padding:14px 16px;display:flex;gap:14px;align-items:center;text-align:left;box-shadow:0 6px 0 rgba(0,0,0,.25);position:relative;min-height:110px}
+.chcard .num{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:30px;flex:none}
+.chcard b{display:block;font-size:22px;line-height:1.1}
+.chcard small{display:block;font-size:16px;opacity:.75;line-height:1.2}
+.chcard .st{font-size:16px;font-weight:800;color:#a86b00}
+.chcard.locked{filter:grayscale(.8);opacity:.6}
+.chcard.locked::after{content:"🔒";position:absolute;right:12px;top:10px;font-size:26px}
+.toprow{display:flex;gap:10px;align-items:center;justify-content:space-between}
+/* chapter */
+.lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.lvbtn{background:var(--card);color:var(--ink);border-radius:22px;min-height:130px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.lvbtn .n{font-size:38px;font-weight:800;line-height:1}
+.lvbtn .nm{font-size:16px;line-height:1.1;text-align:center}
+.lvbtn .s{font-size:20px;letter-spacing:2px;color:#e0a100}
+.lvbtn.locked{opacity:.45}
+.lvbtn.next{outline:5px solid var(--sun);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.concept{background:rgba(0,0,0,.2);border-radius:18px;padding:12px 16px;font-size:19px}
+/* game */
+#game{padding:8px 10px max(8px,env(safe-area-inset-bottom));gap:8px}
+.gtop{display:flex;align-items:stretch;gap:8px}
+.gface{width:56px;height:56px;flex:none}
+.gbubble{flex:1;background:var(--card);color:var(--ink);border-radius:18px;padding:4px 14px;display:flex;flex-direction:column;justify-content:center;min-height:56px;line-height:1.15}
+.gbubble small{font-size:14px;font-weight:800;opacity:.65}
+.gbubble span{font-weight:700;font-size:clamp(16px,2.1vw,20px)}
+.gbubble.warn{background:#ffe0d6}
+.gbubble.good{background:#d9f7d9}
+.gbody{flex:1;min-height:0;display:grid;gap:10px}
+@media (orientation:landscape){.gbody{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}}
+@media (orientation:portrait){.gbody{grid-template-rows:minmax(0,43fr) minmax(0,57fr)}}
+.stage{display:flex;flex-direction:column;gap:8px;min-height:0}
+.bwrap{flex:1;min-height:0;container-type:size;display:grid;place-items:center;position:relative}
+.board{position:relative;display:grid;grid-template-columns:repeat(var(--c),1fr);grid-template-rows:repeat(var(--r),1fr);
+ width:min(calc(100cqw - 20px),calc((100cqh - 20px) * var(--c) / var(--r)));aspect-ratio:var(--c)/var(--r);
+ border-radius:10px;box-shadow:0 0 0 9px #b5793d,0 0 0 12px #8c5a2b,0 10px 26px 12px rgba(0,0,0,.25);background:#e7f3cf}
+.cell{position:relative;background:#e7f3cf}
+.cell.alt{background:#d9ecbb}
+.cell>svg{position:absolute;inset:10%;width:80%;height:80%;transition:transform .35s,opacity .35s}
+.cell.t>svg{inset:2%;width:96%;height:96%}
+.cell.got>svg{transform:scale(0) rotate(90deg);opacity:0}
+.lamp .bulb{fill:#d6cfc2;stroke:#6b5c49;stroke-width:1.2;transition:fill .3s}
+.lamp.lit .bulb{fill:var(--sun)}
+.lamp.lit>svg{filter:drop-shadow(0 0 6px #ffd54a) drop-shadow(0 0 10px #ffb300)}
+.robot{position:absolute;left:0;top:0;width:calc(100% / var(--c));height:calc(100% / var(--r));transition:transform calc(.36s / var(--sp,1)) ease-in-out;z-index:3;pointer-events:none}
+.robot .rr{width:100%;height:100%;transition:transform calc(.3s / var(--sp,1)) ease-in-out}
+.robot .rb{width:100%;height:100%}
+.robot.bump .rb{animation:bump .5s}
+@keyframes bump{30%{transform:translateY(-22%)}60%{transform:translateY(4%) rotate(-6deg)}80%{transform:rotate(5deg)}}
+.robot.noop .rb{animation:shrug .4s}
+@keyframes shrug{50%{transform:scale(.86)}}
+.robot.win .rb{animation:spin 1s}
+@keyframes spin{to{transform:rotate(360deg) scale(1)}50%{transform:rotate(180deg) scale(1.25)}}
+.pop{position:absolute;z-index:4;font-weight:800;color:var(--ink);background:#fff;border-radius:12px;padding:0 8px;font-size:18px;pointer-events:none;animation:popup .9s forwards;white-space:nowrap}
+@keyframes popup{from{opacity:0;transform:translate(-50%,0)}20%{opacity:1}to{opacity:0;transform:translate(-50%,-140%)}}
+.sensor{position:absolute;z-index:2;border-radius:6px;pointer-events:none;animation:sens .4s}
+.sensor.y{background:rgba(47,174,91,.45);box-shadow:inset 0 0 0 4px #2fae5b}
+.sensor.n{background:rgba(232,69,60,.35);box-shadow:inset 0 0 0 4px #e8453c}
+@keyframes sens{from{opacity:0}}
+.hud{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:800;font-size:18px}
+.hud span{background:rgba(0,0,0,.22);border-radius:999px;padding:2px 12px;display:inline-flex;align-items:center;gap:6px}
+.hud svg{width:22px;height:22px}
+.hud .done{background:rgba(47,174,91,.55)}
+.ctrls{display:flex;gap:8px}
+.ctrls .btn{flex:1;padding:0 10px}
+.ctrls .go{flex:1.5}
+.code{display:flex;flex-direction:column;gap:8px;min-height:0}
+#palette{display:flex;flex-wrap:wrap;gap:8px;background:rgba(0,0,0,.2);padding:8px;border-radius:18px}
+#strips{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;border-radius:18px}
+.strip{background:var(--card);color:var(--ink);border-radius:18px;padding:6px 8px 8px}
+.strip.f1{background:#e4f6e4}
+.shead{display:flex;justify-content:space-between;align-items:center;font-weight:800;padding:0 6px;font-size:17px}
+.shead .cnt{background:rgba(42,33,24,.1);border-radius:999px;padding:0 10px}
+.shead .cnt.full{background:var(--bad);color:#fff}
+.list{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;min-height:62px;padding:4px;border-radius:12px;border:3px dashed transparent}
+.strip>.list{min-height:72px}
+.list.active{border-color:rgba(42,33,24,.35);background:rgba(255,213,74,.18)}
+.ph{opacity:.5;font-weight:700;align-self:center;padding:0 6px;font-size:16px}
+.blk{display:inline-flex;align-items:center;gap:6px;min-height:54px;padding:4px 12px 4px 8px;border-radius:14px;color:#fff;font-weight:700;font-size:17px;line-height:1.1;touch-action:none;box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .12s;position:relative}
+.blk svg{width:28px;height:28px;flex:none}
+.blk .tx{font-weight:800;font-size:19px;background:rgba(255,255,255,.25);border-radius:8px;padding:0 6px}
+.blk.cont{flex-direction:column;align-items:stretch;padding:2px 6px 6px}
+.blk.cont>.head{display:flex;align-items:center;gap:6px;min-height:48px;padding:0 4px}
+.blk.cont>.list{background:rgba(255,255,255,.88);min-height:58px;border-color:rgba(255,255,255,.5);color:var(--ink)}
+.blk.cont>.list.active{border-color:var(--ink);background:#fff3c4}
+.chip{background:#fff;color:var(--ink);border-radius:999px;padding:0 14px;font-weight:800;min-height:42px;font-size:18px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.caret{width:7px;align-self:stretch;min-height:50px;background:var(--ink);border-radius:4px;animation:blink 1s step-end infinite;flex:none}
+@keyframes blink{50%{opacity:.15}}
+.blk.sel{outline:4px solid var(--ink);outline-offset:2px}
+.blk.run{outline:5px solid var(--sun);outline-offset:2px;transform:scale(1.05);z-index:2}
+.blk.err{outline:5px solid var(--bad);outline-offset:2px;animation:shake .4s}
+.blk.dragging{opacity:.35}
+.ghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;transform:translate(-50%,-50%) scale(1.08) rotate(-3deg)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .35s}
+.pal{cursor:grab}
+.pal.cont{flex-direction:row;align-items:center;padding:4px 12px 4px 8px}
+.pal.cont::after{content:"";width:24px;height:30px;border-radius:6px;background:rgba(255,255,255,.85);margin-left:2px}
+.bF{background:var(--bF)}.bT{background:var(--bT)}.bA{background:var(--bA)}.bN{background:var(--bN)}.bP{background:var(--bP)}.bI{background:var(--bI)}.bW{background:var(--bW)}.bC{background:var(--bC)}
+.tools{display:flex;gap:8px;align-items:center}
+.tools .btn{min-height:56px;font-size:18px}
+.tools .info{flex:1;text-align:right;font-weight:700;font-size:16px;line-height:1.15;opacity:.9}
+.busy #palette,.busy #strips,.busy .tools{pointer-events:none;opacity:.75}
+/* editor */
+#editor .ebody{flex:1;min-height:0;display:grid;gap:12px;padding:0 12px 12px}
+@media (orientation:landscape){#editor .ebody{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+@media (orientation:portrait){#editor .ebody{grid-template-rows:minmax(0,1fr) auto}}
+.etools{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
+.etool{width:96px;height:96px;border-radius:20px;background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:15px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.etool svg{width:48px;height:48px}
+.etool.on{outline:5px solid var(--sun)}
+#eboard .cell{cursor:pointer}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(10,20,40,.6);display:grid;place-items:center;z-index:40;padding:16px}
+.mcard{background:var(--card);color:var(--ink);border-radius:26px;padding:22px 24px;max-width:620px;width:100%;max-height:92vh;overflow:auto;text-align:center;animation:pop .3s}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.mcard h2{color:var(--ink)}
+.mcard .big{font-size:58px;letter-spacing:6px;line-height:1.1}
+.mcard .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.mcard .row .btn{flex:1;min-width:150px}
+.mcard .txt{text-align:left;font-size:19px}
+.ex{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:10px 0;font-weight:800}
+.picker{position:fixed;z-index:45;background:var(--card);border-radius:18px;padding:8px;display:grid;grid-template-columns:repeat(4,58px);gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.picker button{height:58px;border-radius:14px;background:#fff;color:var(--ink);font-weight:800;font-size:22px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.picker button.on{background:var(--sun)}
+.picker button.wide{grid-column:span 4;font-size:20px;background:#ffd9e2}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 18px;border-radius:999px;font-weight:700;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+.ptxt{background:var(--card);color:var(--ink);border-radius:22px;padding:16px 20px;font-size:18px}
+.ptxt h3{margin:.6em 0 .2em;font-size:22px}
+.ptxt ul{margin:.2em 0;padding-left:1.2em}
+.prow{display:flex;flex-wrap:wrap;gap:10px}
+.confetti{position:fixed;top:-20px;width:12px;height:16px;z-index:41;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (max-height:520px) and (orientation:landscape){.blk{min-height:46px}.btn{min-height:50px}.gface{display:none}}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section id="home" class="screen">
+ <div class="wrap"><div class="inner">
+  <div class="toprow">
+   <div class="hero">
+    <svg class="mascot" id="mascot" viewBox="0 0 120 120" aria-hidden="true"></svg>
+    <div><h1>Robot Atölyesi</h1><div class="hbubble" id="hello">Merhaba Yavuz Selim! Pırıl yeni komutlar öğrenmeye hazır.</div></div>
+   </div>
+  </div>
+  <div class="toprow">
+   <button class="btn b-soft" id="toParent">👨‍👩‍👦 Ebeveyn notu</button>
+   <button class="icon" id="hVoice" aria-label="Ses"></button>
+  </div>
+  <div class="chgrid" id="chgrid"></div>
+ </div></div>
+</section>
+
+<!-- CHAPTER -->
+<section id="chapter" class="screen hidden">
+ <div class="wrap"><div class="inner">
+  <div class="toprow" style="justify-content:flex-start">
+   <button class="icon" id="chBack" aria-label="Geri">⬅</button>
+   <h2 id="chTitle"></h2>
+  </div>
+  <div class="concept" id="chText"></div>
+  <div class="lvgrid" id="lvgrid"></div>
+ </div></div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen hidden">
+ <div class="gtop">
+  <button class="icon" id="gBack" aria-label="Geri">⬅</button>
+  <svg class="gface" id="gface" viewBox="0 0 120 120" aria-hidden="true"></svg>
+  <div class="gbubble" id="gbubble"><small id="gtitle"></small><span id="gmsg"></span></div>
+  <button class="icon" id="gHint" aria-label="İpucu">💡</button>
+  <button class="icon" id="gVoice" aria-label="Ses"></button>
+ </div>
+ <div class="gbody">
+  <div class="stage">
+   <div class="bwrap"><div class="board" id="board"></div></div>
+   <div class="hud" id="hud"></div>
+   <div class="ctrls">
+    <button class="btn b-go go" id="bRun">▶ Çalıştır</button>
+    <button class="btn b-sun" id="bStep">⏭ Adım</button>
+    <button class="btn b-soft" id="bReset">⟲ Sıfırla</button>
+    <button class="btn b-soft" id="bSpeed" aria-label="Hız">🐢</button>
+   </div>
+  </div>
+  <div class="code">
+   <div id="palette"></div>
+   <div id="strips"></div>
+   <div class="tools">
+    <button class="btn b-card" id="bDel">⌫ Sil</button>
+    <button class="btn b-soft" id="bClear">🗑 Temizle</button>
+    <div class="info" id="info"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- EDITOR -->
+<section id="editor" class="screen hidden">
+ <div class="gtop" style="padding:8px 12px">
+  <button class="icon" id="eBack" aria-label="Geri">⬅</button>
+  <div class="gbubble"><small>Kendi Bölümünü Tasarla</small><span>Bir araç seç, sonra tahtadaki karelere dokun. Robota tekrar dokunursan döner.</span></div>
+ </div>
+ <div class="ebody">
+  <div class="bwrap"><div class="board" id="eboard"></div></div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+   <div class="etools" id="etools"></div>
+   <div class="prow">
+    <button class="btn b-soft" id="eSize">↔ Boyut</button>
+    <button class="btn b-soft" id="eClear">🧹 Temizle</button>
+    <button class="btn b-go" id="ePlay" style="flex:1">▶ Oyna</button>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- PARENT -->
+<section id="parent" class="screen hidden">
+ <div class="wrap"><div class="inner">
+  <div class="toprow" style="justify-content:flex-start">
+   <button class="icon" id="pBack" aria-label="Geri">⬅</button>
+   <h2>Ebeveyn notu</h2>
+  </div>
+  <div class="ptxt" id="ptxt"></div>
+  <div class="ptxt" id="pprog"></div>
+  <div class="prow">
+   <button class="btn b-card" id="pVoice"></button>
+   <button class="btn b-card" id="pAll"></button>
+   <button class="btn b-red" id="pReset">İlerlemeyi sıfırla</button>
+  </div>
+ </div></div>
+</section>
+
+<div id="modal" class="modal hidden"><div class="mcard" id="mcard"></div></div>
+<div id="picker" class="picker hidden"></div>
+<div id="toast"></div>
+
+<script>
+/*CORE-START*/
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
+// Harita: . zemin, t ağaç, # kaya, * yıldız, o lamba, F bayrak, ^ > v < robot (yönüyle)
+// Program dili: F ileri, L sola, R sağa, A al/yak, P F1, + sayaç, 3{..} tekrarla, c{..} sayaç kez,
+// W{..} önü boşken, ?c{..} önü boşsa, ?w{..} önü kapalıysa, ?s{..} üstünde eşya varsa
+const CH=[
+{t:'Sıralama',sub:'Komutları doğru sıraya diz',c:'#2f7be8',p:'FLR',
+ intro:'<p>Robotlar ne yapacaklarını kendi kendine bilmez. Onlara <b>sırayla</b> komut veririz.</p><p>Pırıl blokları <b>soldan sağa</b>, tek tek yapar. Sıra değişirse sonuç da değişir!</p>',
+ ex:'F F R F',
+ L:[
+ {n:'İlk Adımlar',m:['ttttt','>...F','ttttt'],s:'F F F F',max:6,h:"Pırıl bayrağa gitmek istiyor. İleri bloklarını diz ve Çalıştır'a bas!"},
+ {n:'İlk Dönüş',m:['>..t','tt.t','tt.F'],s:'F F R F F L F',max:9,h:"Köşede dönmen gerekecek. Pırıl'ın burnu hangi yöne bakıyor?"},
+ {n:'Yıldız Avı',p:'FLRA',m:['>.*.','ttt.','ttt*'],s:'F F A F R F F A',max:10,h:'Yıldızın üstüne gelince Al/Yak bloğuyla topla.'},
+ {n:'Lambalar',p:'FLRA',m:['vttt','ottt','.o.F'],s:'F A F L F A F F',max:10,h:'Lambaların üstünde Al/Yak bloğu lambayı yakar. Sonra bayrağa git!'},
+ {n:'Zikzak',p:'FLRA',m:['>.ttt','t..tt','tt..t','ttt.F'],s:'F R F L F R F L F R F L F',max:15,h:'Merdiven gibi in: sağa dön, ilerle, sola dön, ilerle...'},
+ {n:'Duvarın Etrafı',p:'FLRA',m:['*...*','.ttt.','^tttF'],s:'F F A R F F F F A R F F',max:14,h:'İki yıldızı topla, sonra bayrağa in.'},
+ {n:'Geri Dön',p:'FLRA',m:['ttttt','F.>.*','ttttt'],s:'F F A R R F F F F',max:11,h:'Arkanı dönmek için iki kere aynı yöne dön!'},
+ {n:'Büyük Tur',p:'FLRA',m:['>..ot','ttt.t','*...t'],s:'F F F A R F F R F F F A',max:14,h:'Önce lambayı yak, sonra yıldızı topla.'}
+ ]},
+{t:'Hata Ayıklama',sub:'Bozuk programı düzelt',c:'#d02f7a',p:'FLRA',
+ intro:"<p>Gerçek programcılar da hata yapar! Hatayı bulup düzeltmeye <b>hata ayıklama</b> denir.</p><p>Önce programı çalıştır ve Pırıl'ın nerede şaşırdığını izle. <b>Adım</b> düğmesiyle yavaş yavaş bakabilirsin.</p><p>Bir bloğu silmek için ona dokun, sonra <b>Sil</b>'e bas. Yeni blok, yanıp sönen çizginin yerine eklenir.</p>",
+ L:[
+ {n:'Yanlış Dönüş',m:['>..t','tt.t','tt.F'],st:'F F L F F L F',s:'F F R F F L F',max:8,h:'Bu programda bir hata var. Önce çalıştır, Pırıl nerede şaşırıyor bak!'},
+ {n:'Kısa Kalmış',m:['ttttt','>...*','ttttt'],st:'F F F A',s:'F F F F A',max:6,h:'Pırıl yıldıza varamıyor. Ne eksik?'},
+ {n:'Erken mi Geç mi?',m:['tttt','>.oF','tttt'],st:'F F F A',s:'F F A F',max:5,h:'Al/Yak bloğu doğru yerde mi?'},
+ {n:'Karışan Dönüşler',m:['>.tt','t..t','tt.F'],st:'F R F R F L F L F',s:'F R F L F R F L F',max:10,h:'Dönüşlerden ikisi karışmış. Hangileri?'},
+ {n:'Unutulan Dönüş',m:['*.>.*','ttttt'],st:'F F A R F F F F A',s:'F F A R R F F F F A',max:11,h:'Pırıl geri dönmek istiyor ama ağaca çarpıyor. Neden?'},
+ {n:'İki Hata',m:['t*..','t.to','^..F'],st:'R F L F A F R F F L F A F',s:'R F L F F A R F F R F A F',max:15,h:'Bu sefer iki hata var! Adım adım izle.'}
+ ]},
+{t:'Döngüler',sub:'Tekrarla bloğu',c:'#ef6a1c',p:'FLRAn',
+ intro:'<p>Aynı şeyi 7 kere yazmak yorucu! <b>Tekrarla</b> bloğunun içine koyduğun bloklar, seçtiğin sayı kadar çalışır.</p><p>Sayıyı değiştirmek için beyaz sayı düğmesine dokun. Tekrarla bloğunun içine blok eklemek için önce içindeki beyaz kutuya dokun.</p>',
+ ex:'3{F}',exEq:'F F F',
+ L:[
+ {n:'Uzun Yol',m:['tttttttt','>......F','tttttttt'],s:'7{F}',max:3,h:'Yedi kere İleri yazmak yerine Tekrarla bloğunu kullan!'},
+ {n:'Yıldız Sırası',m:['tttttt','>*****','tttttt'],s:'5{F A}',max:4,h:'Her adımda bir yıldız var. Tekrarla bloğunun içine İleri ve Al/Yak koy.'},
+ {n:'Kare Tur',m:['*..*','.tt.','.tt.','^..*'],s:'3{3{F} A R}',max:7,h:'Her kenar aynı: ilerle, topla, dön. Bunu tekrarla!'},
+ {n:'Merdiven',m:['>.ttt','t..tt','tt..t','ttt.F'],s:'F 3{R F L F}',max:7,h:'Zikzak bölümünü hatırla. Hangi bloklar tekrar ediyor?'},
+ {n:'Lamba Halkası',m:['ooooo','ottto','ottto','ottto','^oooo'],s:'4{4{F A} R}',max:6,h:'Döngü içinde döngü! Bir kenarı yakan döngüyü 4 kez tekrarla.'},
+ {n:'Yıldız Merdiveni',m:['tttt.*','ttt.*t','tt.*tt','t.*ttt','>*tttt'],s:'5{F A L F R}',max:7,h:'Her basamakta aynı hareketler var. Deseni bul!'},
+ {n:'Üç Sütun',m:['t*t*t*','t*t*t*','t*t*t*','>.....'],s:'3{F L 3{F A} 2{R} 3{F} L F}',max:13,h:'Bir sütunu topla, geri gel, sağa kay. Sonra hepsini tekrarla.'}
+ ]},
+{t:'Fonksiyonlar',sub:'Kendi komutunu yap: F1',c:'#159947',p:'FLRAP',
+ intro:'<p><b>F1</b> senin icat ettiğin yeni bir komut! Ne yapacağını bir kere yeşil <b>F1</b> şeridine yaz.</p><p>Ana programda <b>F1</b> bloğunu her kullandığında Pırıl o şeridi baştan sona yapar. Büyük işleri küçük parçalara bölmenin en güzel yolu!</p>',
+ L:[
+ {n:'İlk Fonksiyon',m:['ttttttt','>.*.*.*','ttttttt'],s:'P P P',f:'F F A',max:4,fmax:4,h:'F1 şeridine "ileri, ileri, al" yaz. Ana programda F1 bloğunu üç kez kullan.'},
+ {n:'Lamba Direkleri',m:['tototto','tototto','>......'],s:'F P F F P F F F P',f:'L F A F A R R F F L',max:10,fmax:10,h:"Bir direği yakıp geri gelmeyi F1'e öğret. Direkler arası mesafe farklı!"},
+ {n:'İki Kare',p:'FLRAPn',m:['o.oto.o','.t.t.t.','^.o...o'],s:'2{P R 4{F} L}',f:'4{F F A R}',max:9,fmax:6,h:"F1 bir kareyi dolaşsın. Ana program Pırıl'ı ikinci kareye götürsün."},
+ {n:'Fonksiyon + Döngü',p:'FLRAPn',m:['tototo','tototo','tototo','>.....'],s:'3{F P F}',f:'L 3{F A} 2{R} 3{F} L',max:5,fmax:10,h:"F1 bir sütunu yaksın. Ana programda F1'i bir döngüyle tekrarla."},
+ {n:'Çiçek',p:'FLRAPn',m:['ttott','ttott','oo^oo','ttott','ttott'],s:'4{P L}',f:'2{F A} 2{R} 2{F}',max:4,fmax:8,h:'F1 bir yaprağı yakıp merkeze dönsün. Sonra dön ve tekrarla!'},
+ {n:'İki Kule',p:'FLRAPn',m:['o...','otto','otto','otto','^tto'],s:'P R 3{F} R P',f:'4{F A}',max:7,fmax:4,h:'Aynı F1 hem yukarı hem aşağı giden kule için işe yarar mı? Dene!'}
+ ]},
+{t:'Koşullar',sub:'Sensörlerle karar ver',c:'#0b8f84',p:'FLRAnW',
+ intro:"<p>Pırıl'ın gözleri gibi <b>sensörleri</b> var. <b>Eğer</b> bloğu, Pırıl'ın önüne ya da ayağının altına bakıp karar vermesini sağlar.</p><p><b>Önü boşken tekrarla</b>: yol bitene kadar devam eder. Kaç adım olduğunu bilmesen de çalışır!</p>",
+ L:[
+ {n:'Duvara Kadar',m:['tttttttttttt','>..........F','tttttttttttt'],s:'W{F}',max:2,h:'Adımları saymadan git: Önü boşken tekrarla bloğunu dene.'},
+ {n:'Kıvrımlı Yol',m:['>.....','ttttt.','ttttt.','tF....'],s:'3{W{F} R}',max:4,h:'Yol bitince sağa dön. Bunu birkaç kez tekrarla.'},
+ {n:'Akıllı Toplayıcı',p:'FLRAnWk',m:['tttttttttt','>.**..*.**','tttttttttt'],s:'9{F ?s{A}}',max:4,h:'Her adımda aşağı bak: üstünde yıldız varsa al!'},
+ {n:'Yol Bulucu',p:'FLRAnWj',m:['tttttttt','ttt...tt','ttt.t.tt','>...t..F'],s:'5{W{F} R ?w{2{R}}}',max:8,h:'Yol bitince sağa dön. Önü kapalıysa arkanı dön! Pırıl yolu kendi bulsun.'},
+ {n:'Uzun Koridor',p:'FLRAnWk',m:['>.*..**.*','tttttttt.','tttttttt*','tttttttt.','tttttttt*','tttttttt*'],s:'2{W{F ?s{A}} R}',max:7,h:'Önü boşken ilerle ve yıldız gördükçe topla.'},
+ {n:'Basamaklar',p:'FLRAnWj',m:['tttttttt','ttttt..F','tttt..tt','tt...ttt','>..ttttt'],s:'7{?w{L F R} F}',max:7,h:'Önü kapalıysa bir basamak yukarı çık, sonra ilerle.'},
+ {n:'Sarmal',p:'FLRAnWk',m:['>.*..','tttt*','..*t.','*ttt*','.*...'],s:'5{W{F ?s{A}} R}',max:7,h:'Hepsini birleştir: duvara kadar yürü, yıldızları topla, duvarda dön.'}
+ ]},
+{t:'Değişkenler',sub:'Sayaç ile say',c:'#c81d45',p:'FLRAn+',
+ intro:"<p><b>Sayaç</b>, içinde bir sayı saklayan bir kutu gibidir. Başta 0'dır.</p><p><b>Sayaç +1</b> onu bir büyütür. <b>Tekrarla</b> bloğunda sayı yerine <b>sayaç</b> seçersen, Pırıl o anki sayı kadar tekrarlar. Böylece her turda biraz daha uzun yürüyebilir!</p>",
+ L:[
+ {n:'Büyüyen Adımlar',m:['ttttttttttt','>*.*..*...*','ttttttttttt'],s:'4{+ c{F} A}',max:6,h:'Yıldızlar giderek uzaklaşıyor: 1, 2, 3, 4 adım. Her turda sayacı 1 artır!'},
+ {n:'Büyüyen Merdiven',m:['ttttttF','tttttt.','tttttt.','ttt....','ttt.ttt','t...ttt','>.ttttt'],s:'3{+ c{F} L c{F} R}',max:9,h:'Her basamak bir öncekinden büyük. Sayaç kadar ilerle, sayaç kadar çık.'},
+ {n:'Sarmal Lambalar',m:['to..o','t.oo.','t.^..','to.o.','o...o'],s:'4{+ 2{c{F} A R}}',max:8,h:'Her turda kenarlar 1 uzuyor. Sayacı ve döngüleri birleştir.'},
+ {n:'Kule Sırası',m:['tttto','tttoo','ttooo','toooo','>....'],s:'4{+ F L c{F A} 2{R} c{F} L}',max:13,h:'Kuleler 1, 2, 3, 4 boyunda. Sayaç kadar çık, sayaç kadar in!'},
+ {n:'Dev Sarmal',m:['to....o','t.o..o.','t..oo..','t..^...','t.o.o..','to...o.','o.....o'],s:'6{+ 2{c{F} A R}}',max:8,h:'Son görev: 12 lamba ve büyüyen bir sarmal. Sen yaparsın, Yavuz Selim!'}
+ ]}
+];
+
+function parseMap(rows){const h=rows.length,w=Math.max(...rows.map(r=>r.length));const t=[],tg={};let robot=null,flag=null;
+ for(let y=0;y<h;y++){t.push([]);for(let x=0;x<w;x++){let ch=rows[y][x]||'t';const di='^>v<'.indexOf(ch);
+  if(di>=0){robot={x,y,d:di};ch='.'}
+  if(ch==='*'||ch==='o')tg[x+','+y]=ch;
+  if(ch==='F')flag={x,y};
+  t[y].push(ch)}}
+ return {w,h,t,tg,robot,flag}}
+
+function parseProg(str){if(!str)return[];const toks=str.match(/\?[cws]\{|W\{|(?:\d+|c)\{|\}|[FLRAP+]/g)||[];let i=0;
+ function list(){const out=[];while(i<toks.length){const k=toks[i++];if(k==='}')return out;
+  if(k[0]==='?')out.push({t:'if',c:k[1],body:list()});
+  else if(k==='W{')out.push({t:'while',c:'c',body:list()});
+  else if(k.endsWith('{'))out.push({t:'rep',n:k[0]==='c'?'c':parseInt(k,10),body:list()});
+  else out.push({t:k})}
+  return out}
+ return list()}
+
+function countBlocks(list){let n=0;for(const b of list||[]){n++;if(b.body)n+=countBlocks(b.body)}return n}
+function codeOf(n){if(n.t==='rep')return 'n';if(n.t==='if')return {c:'i',w:'j',s:'k'}[n.c];if(n.t==='while')return 'W';return n.t}
+
+function simulate(M,main,f1,limit){limit=limit||600;
+ const s={x:M.robot.x,y:M.robot.y,d:M.robot.d,k:0},done=new Set(),ev=[],STOP={};let status=null,depth=0;
+ const keys=Object.keys(M.tg);
+ const blocked=(x,y)=>x<0||y<0||x>=M.w||y>=M.h||M.t[y][x]==='t'||M.t[y][x]==='#';
+ const front=()=>[s.x+DIRS[s.d][0],s.y+DIRS[s.d][1]];
+ const won=()=>(keys.length>0||!!M.flag)&&keys.every(k=>done.has(k))&&(!M.flag||(s.x===M.flag.x&&s.y===M.flag.y));
+ const push=(n,type,key)=>{ev.push({id:n?n.id:null,type,x:s.x,y:s.y,d:s.d,k:s.k,key});if(ev.length>limit){status='loop';throw STOP}};
+ const cond=c=>{const [fx,fy]=front();if(c==='c')return !blocked(fx,fy);if(c==='w')return blocked(fx,fy);const k=s.x+','+s.y;return !!M.tg[k]&&!done.has(k)};
+ const check=()=>{if(won()){status='win';ev.push({id:null,type:'win',x:s.x,y:s.y,d:s.d,k:s.k});throw STOP}};
+ const exec=list=>{for(const n of list)step(n)};
+ function step(n){switch(n.t){
+  case 'F':{const [fx,fy]=front();if(blocked(fx,fy)){status='bump';push(n,'bump');throw STOP}s.x=fx;s.y=fy;push(n,'move');check();break}
+  case 'L':s.d=(s.d+3)%4;push(n,'turnL');break;
+  case 'R':s.d=(s.d+1)%4;push(n,'turnR');break;
+  case 'A':{const k=s.x+','+s.y;if(M.tg[k]&&!done.has(k)){done.add(k);push(n,M.tg[k]==='*'?'pick':'light',k);check()}else push(n,'noop');break}
+  case 'P':push(n,'call');if(++depth>30){status='loop';throw STOP}exec(f1||[]);depth--;break;
+  case '+':s.k++;push(n,'count');break;
+  case 'rep':{const t=n.n==='c'?s.k:n.n;push(n,'loop');for(let i=0;i<t;i++)exec(n.body);break}
+  case 'if':{const r=cond(n.c);push(n,r?'yes':'no');if(r)exec(n.body);break}
+  case 'while':{for(;;){const r=cond(n.c);push(n,r?'yes':'no');if(!r)break;exec(n.body)}break}
+ }}
+ try{exec(main);status='end'}catch(e){if(e!==STOP)throw e}
+ return {ev,status,done:done.size,total:keys.length,needFlag:!!M.flag&&!(s.x===M.flag.x&&s.y===M.flag.y),x:s.x,y:s.y}}
+
+const LV=[];
+CH.forEach((c,ci)=>c.L.forEach((l,li)=>{l.ci=ci;l.li=li;l.key=(ci+1)+'-'+(li+1);l.p=l.p||c.p;l.M=parseMap(l.m);
+ l.par=countBlocks(parseProg(l.s))+countBlocks(parseProg(l.f||''));l.fmax=l.fmax||0;LV.push(l)}));
+/*CORE-END*/
+
+/* ================= UI ================= */
+const $=id=>document.getElementById(id);
+const SKEY='robotAtolyesi.v1';
+function load(){const d={stars:{},seen:{},voice:true,all:false,sand:null};try{return Object.assign(d,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){return d}}
+let S=load();
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
+
+/* ses */
+let trVoice=null;
+function pickVoice(){try{const v=speechSynthesis.getVoices().filter(v=>/^tr/i.test(v.lang||''));trVoice=v.find(v=>v.localService)||v[0]||null}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function talk(t){if(!S.voice)return;try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[⭐💡🎉]/g,''));u.lang='tr-TR';u.rate=1;u.pitch=1.1;if(trVoice)u.voice=trVoice;s.speak(u)}catch(e){}}
+function hush(){try{speechSynthesis.cancel()}catch(e){}}
+let AC=null;
+function beep(f,d,type,vol){if(!S.voice)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function chime(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle',.12),i*110))}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+
+/* çizimler */
+const I={
+ F:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5 11l7-7 7 7"/></svg>',
+ L:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 13L4 8l5-5"/><path d="M4 8h9a7 7 0 0 1 0 14h-2"/></svg>',
+ R:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 13l5-5-5-5"/><path d="M20 8h-9a7 7 0 0 0 0 14h2"/></svg>',
+ A:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5l2.2 6.3 6.3 2.2-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-2.2z"/><circle cx="19" cy="19" r="2.2"/><circle cx="5" cy="19.5" r="1.5"/></svg>',
+ n:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>',
+ P:'<span class="tx">F1</span>',
+ i:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 8.5a3 3 0 1 1 4.3 2.7c-.8.4-1.3 1.1-1.3 2V14"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg>',
+ W:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 3v5h5"/><path d="M12 8v4l3 2"/></svg>',
+ '+':'<span class="tx">+1</span>'
+};
+I.j=I.i;I.k=I.i;
+const BK={
+ F:{lab:'İleri',cls:'bF'},L:{lab:'Sola dön',cls:'bT'},R:{lab:'Sağa dön',cls:'bT'},A:{lab:'Al / Yak',cls:'bA'},
+ n:{lab:'Tekrarla',cls:'bN',make:()=>({t:'rep',n:3,body:[]})},
+ P:{lab:'Fonksiyon',cls:'bP'},
+ i:{lab:'Eğer önü boşsa',cls:'bI',make:()=>({t:'if',c:'c',body:[]})},
+ j:{lab:'Eğer önü kapalıysa',cls:'bI',make:()=>({t:'if',c:'w',body:[]})},
+ k:{lab:'Eğer yıldız/lamba üstündeyse',cls:'bI',make:()=>({t:'if',c:'s',body:[]})},
+ W:{lab:'Önü boşken tekrarla',cls:'bW',make:()=>({t:'while',c:'c',body:[]})},
+ '+':{lab:'Sayaç',cls:'bC'}
+};
+const ART={
+ t:'<svg viewBox="0 0 40 40"><ellipse cx="20" cy="34" rx="11" ry="3" fill="rgba(0,0,0,.15)"/><rect x="17" y="24" width="6" height="10" rx="2" fill="#8c5a2b"/><circle cx="20" cy="17" r="12" fill="#3f9e4d"/><circle cx="14" cy="20" r="7" fill="#348a41"/><circle cx="24" cy="12" r="6" fill="#57b862"/></svg>',
+ '#':'<svg viewBox="0 0 40 40"><path d="M6 32l4-14 9-8 11 5 5 17z" fill="#9aa3ad" stroke="#5e6670" stroke-width="2" stroke-linejoin="round"/><path d="M19 10l-2 10 13-5" fill="none" stroke="#5e6670" stroke-width="2"/></svg>',
+ '*':'<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="#ffc928" stroke="#b97f00" stroke-width="1.3" stroke-linejoin="round"/><circle cx="9.5" cy="10.5" r="1" fill="#6b4700"/><circle cx="14.5" cy="10.5" r="1" fill="#6b4700"/></svg>',
+ o:'<svg viewBox="0 0 24 24"><path class="bulb" fill="#d6cfc2" d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.6.5 1 1.1 1 1.9V17h5.6v-.8c0-.8.4-1.4 1-1.9A6.5 6.5 0 0 0 12 2.5z"/><rect x="9" y="17.6" width="6" height="2.4" rx="1" fill="#6b5c49"/><rect x="10" y="20.4" width="4" height="1.8" rx=".9" fill="#6b5c49"/></svg>',
+ F:'<svg viewBox="0 0 24 24"><ellipse cx="7" cy="21.5" rx="4" ry="1.3" fill="rgba(0,0,0,.18)"/><rect x="5.6" y="2" width="2.4" height="20" rx="1.2" fill="#6b5c49"/><path d="M8 3h12l-3 4.5 3 4.5H8z" fill="#e8453c" stroke="#9e2219" stroke-width="1" stroke-linejoin="round"/></svg>',
+ robot:'<svg viewBox="0 0 100 100"><rect x="13" y="24" width="15" height="58" rx="7" fill="#3d3d4d"/><rect x="72" y="24" width="15" height="58" rx="7" fill="#3d3d4d"/><g stroke="#5f6070" stroke-width="3"><path d="M15 34h11M15 46h11M15 58h11M15 70h11M74 34h11M74 46h11M74 58h11M74 70h11"/></g><rect x="22" y="20" width="56" height="64" rx="20" fill="#ff8a3d" stroke="#2a2118" stroke-width="3.5"/><path d="M40 18L50 5l10 13z" fill="#ffd54a" stroke="#2a2118" stroke-width="3.5" stroke-linejoin="round"/><circle cx="50" cy="52" r="20" fill="#ffe7c4" stroke="#2a2118" stroke-width="3.5"/><circle cx="42" cy="44" r="5.5" fill="#2a2118"/><circle cx="58" cy="44" r="5.5" fill="#2a2118"/><circle cx="43.5" cy="42.5" r="1.8" fill="#fff"/><circle cx="59.5" cy="42.5" r="1.8" fill="#fff"/><circle cx="50" cy="61" r="4" fill="#2fb8d8" stroke="#2a2118" stroke-width="2"/></svg>'
+};
+const FACE='<defs><linearGradient id="gb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff9d52"/><stop offset="1" stop-color="#f07428"/></linearGradient></defs><line x1="60" y1="8" x2="60" y2="24" stroke="#2a2118" stroke-width="4"/><circle cx="60" cy="9" r="7" fill="#ffd54a" stroke="#2a2118" stroke-width="3"/><rect x="18" y="24" width="84" height="66" rx="24" fill="url(#gb)" stroke="#2a2118" stroke-width="4"/><rect x="8" y="46" width="12" height="22" rx="6" fill="#2fb8d8" stroke="#2a2118" stroke-width="3"/><rect x="100" y="46" width="12" height="22" rx="6" fill="#2fb8d8" stroke="#2a2118" stroke-width="3"/><rect x="30" y="36" width="60" height="38" rx="16" fill="#203048"/><g class="eyes"><ellipse cx="47" cy="54" rx="7" ry="8" fill="#7ff0ff"/><ellipse cx="73" cy="54" rx="7" ry="8" fill="#7ff0ff"/><circle cx="49" cy="51" r="2.4" fill="#fff"/><circle cx="75" cy="51" r="2.4" fill="#fff"/></g><path d="M50 66q10 7 20 0" fill="none" stroke="#7ff0ff" stroke-width="3.5" stroke-linecap="round"/><circle cx="36" cy="68" r="4" fill="#ff6f91" opacity=".7"/><circle cx="84" cy="68" r="4" fill="#ff6f91" opacity=".7"/><rect x="38" y="92" width="44" height="18" rx="9" fill="#3d3d4d" stroke="#2a2118" stroke-width="3"/><circle cx="50" cy="101" r="4" fill="#9aa3ad"/><circle cx="70" cy="101" r="4" fill="#9aa3ad"/>';
+$('mascot').innerHTML=FACE;$('gface').innerHTML=FACE;
+
+const key=(ci,li)=>(ci+1)+'-'+(li+1);
+function show(id){['home','chapter','game','editor','parent'].forEach(s=>$(s).classList.toggle('hidden',s!==id));closePicker()}
+function chSolved(ci){return CH[ci].L.filter((_,li)=>S.stars[key(ci,li)]).length}
+function chStars(ci){return CH[ci].L.reduce((a,_,li)=>a+(S.stars[key(ci,li)]||0),0)}
+function chapterUnlocked(ci){return S.all||ci===0||chSolved(ci-1)>=Math.ceil(CH[ci-1].L.length/2)}
+function levelUnlocked(ci,li){return chapterUnlocked(ci)&&(S.all||li===0||!!S.stars[key(ci,li-1)])}
+function voiceBtns(){const t=S.voice?'🔊':'🔇';['hVoice','gVoice'].forEach(id=>{$(id).textContent=t;$(id).classList.toggle('off',!S.voice)});$('pVoice').textContent=S.voice?'🔊 Ses ve konuşma: açık':'🔇 Ses ve konuşma: kapalı';$('pAll').textContent=S.all?'🔓 Tüm bölümler açık':'🔒 Bölümler sırayla açılır'}
+function toggleVoice(){S.voice=!S.voice;save();voiceBtns();if(!S.voice)hush();else talk('Ses açık.')}
+$('hVoice').onclick=toggleVoice;$('gVoice').onclick=toggleVoice;$('pVoice').onclick=toggleVoice;
+
+/* ---- ana ekran ---- */
+function renderHome(){
+ let h='';CH.forEach((c,ci)=>{const ok=chapterUnlocked(ci);
+  h+=`<button class="chcard${ok?'':' locked'}" data-ci="${ci}"><span class="num" style="background:${c.c}">${ci+1}</span><span><b>${c.t}</b><small>${c.sub}</small><span class="st">⭐ ${chStars(ci)} / ${c.L.length*3}</span></span></button>`});
+ h+=`<button class="chcard" data-ci="sand"><span class="num" style="background:#5b6bd6">🛠</span><span><b>Atölye</b><small>Kendi bölümünü tasarla ve çöz</small></span></button>`;
+ $('chgrid').innerHTML=h;
+ $('chgrid').querySelectorAll('.chcard').forEach(b=>b.onclick=()=>{const ci=b.dataset.ci;
+  if(ci==='sand'){openEditor();return}
+  if(!chapterUnlocked(+ci)){const need=Math.ceil(CH[ci-1].L.length/2);toast(`Önce "${CH[ci-1].t}" bölümünden ${need} görev çöz.`);talk(`Bu bölüm için önce ${CH[ci-1].t} bölümünden ${need} görev çözmelisin.`);return}
+  openChapter(+ci)});
+ voiceBtns()}
+function goHome(){hush();renderHome();show('home')}
+
+/* ---- bölüm ekranı ---- */
+let curCh=0;
+function openChapter(ci){curCh=ci;const c=CH[ci];$('chTitle').textContent=(ci+1)+'. '+c.t;$('chText').innerHTML=c.intro;
+ let h='',nextMarked=false;c.L.forEach((l,li)=>{const ok=levelUnlocked(ci,li),st=S.stars[l.key]||0;let cls=ok?'':' locked';if(ok&&!st&&!nextMarked){cls+=' next';nextMarked=true}
+  h+=`<button class="lvbtn${cls}" data-li="${li}"><span class="n">${ok?li+1:'🔒'}</span><span class="nm">${l.n}</span><span class="s">${'★'.repeat(st)}${'☆'.repeat(3-st)}</span></button>`});
+ $('lvgrid').innerHTML=h;
+ $('lvgrid').querySelectorAll('.lvbtn').forEach(b=>b.onclick=()=>{const li=+b.dataset.li;if(!levelUnlocked(ci,li)){toast('Önce önceki görevi çöz!');return}startLevel(CH[ci].L[li])});
+ show('chapter')}
+$('chBack').onclick=goHome;
+
+/* ---- oyun ---- */
+let UID=0;
+function withIds(list){list.forEach(n=>{n.id='b'+(++UID);if(n.body)withIds(n.body)});return list}
+const G={lv:null,M:null,prog:{main:[],f1:[]},cur:{list:'main',i:0},sel:null,run:null,speed:1,busy:false,rot:0,timer:0};
+
+function startLevel(lv){hush();G.lv=lv;G.M=parseMap(lv.m);
+ G.prog={main:withIds(parseProg(lv.st||'')),f1:[]};G.cur={list:'main',i:G.prog.main.length};G.sel=null;
+ G.hasF1=lv.p.includes('P');
+ $('gtitle').textContent=lv.sandbox?'Atölye · Benim bölümüm':`${lv.key} · ${CH[lv.ci].t} · ${lv.n}`;
+ $('bClear').textContent=lv.st?'↺ İlk hali':'🗑 Temizle';
+ show('game');renderBoard();renderPalette();renderProg();
+ const intro=()=>{msg(lv.h||'Pırıl hazır! Programını yaz ve Çalıştır.');talk(lv.h||'')};
+ if(!lv.sandbox&&!S.seen[lv.ci]){conceptModal(lv.ci,intro)}else intro()}
+function msg(t,kind){$('gmsg').textContent=t;const b=$('gbubble');b.classList.toggle('warn',kind==='warn');b.classList.toggle('good',kind==='good')}
+
+function conceptModal(ci,done){const c=CH[ci];
+ let ex='';
+ if(c.ex){ex=`<div class="ex">${miniProg(parseProg(c.ex))}${c.exEq?`<span style="font-size:28px">=</span>${miniProg(parseProg(c.exEq))}`:''}</div>`}
+ modal(`<div style="font-size:16px;font-weight:800;opacity:.6">YENİ KAVRAM</div><h2 style="color:${c.c}">${ci+1}. ${c.t}</h2>${ex}<div class="txt">${c.intro}</div><div class="row"><button class="btn b-go" data-act="ok">Anladım! 👍</button></div>`,
+  {ok:()=>{S.seen[ci]=1;save();closeModal();done&&done()}});
+ talk(c.t+'. '+c.intro.replace(/<[^>]+>/g,' '))}
+function miniProg(list){return list.map(n=>blkHTML(Object.assign(n,{id:''}),true)).join('')}
+
+/* tahta */
+function renderBoard(){const M=G.M,b=$('board');b.style.setProperty('--c',M.w);b.style.setProperty('--r',M.h);
+ let h='';for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++){const ch=M.t[y][x];
+  const cls=ch==='t'||ch==='#'?' t':ch==='o'?' lamp':ch==='*'?' star':ch==='F'?' flag':'';
+  h+=`<div class="cell${(x+y)%2?' alt':''}${cls}" id="c${x}_${y}">${ART[ch]||''}</div>`}
+ h+=`<div class="robot" id="robot"><div class="rr" id="rr"><div class="rb">${ART.robot}</div></div></div>`;
+ b.innerHTML=h;resetBoard()}
+function resetBoard(){clearTimeout(G.timer);G.run=null;setBusy(false);const M=G.M,r=M.robot;
+ $('board').querySelectorAll('.got,.lit').forEach(e=>e.classList.remove('got','lit'));
+ $('board').querySelectorAll('.sensor,.pop').forEach(e=>e.remove());
+ G.rot=r.d*90;G.k=0;G.done=0;placeRobot(r.x,r.y,true);$('rr').style.transform=`rotate(${G.rot}deg)`;$('robot').classList.remove('bump','noop','win');
+ document.querySelectorAll('#strips .run,#strips .err').forEach(e=>e.classList.remove('run','err'));
+ renderHud()}
+function placeRobot(x,y,instant){const r=$('robot');if(instant){r.style.transition='none';r.querySelector('.rr').style.transition='none'}
+ r.style.transform=`translate(${x*100}%,${y*100}%)`;if(instant){r.offsetWidth;r.style.transition='';r.querySelector('.rr').style.transition=''}}
+function renderHud(){const M=G.M;let stars=0,lamps=0;for(const k in M.tg)M.tg[k]==='*'?stars++:lamps++;
+ const got=G.got||new Set();let gs=0,gl=0;got.forEach(k=>M.tg[k]==='*'?gs++:gl++);
+ let h='';if(stars)h+=`<span class="${gs===stars?'done':''}">${ART['*']} ${gs}/${stars}</span>`;
+ if(lamps)h+=`<span class="${gl===lamps?'done':''}">${ART.o.replace('fill="#d6cfc2"','fill="#ffd54a"')} ${gl}/${lamps}</span>`;
+ if(M.flag)h+=`<span>${ART.F} bayrağa git</span>`;
+ if(G.lv.p.includes('+'))h+=`<span style="background:var(--bC)">Sayaç: <b id="kval">${G.k||0}</b></span>`;
+ $('hud').innerHTML=h}
+function pop(x,y,t){const M=G.M,e=document.createElement('div');e.className='pop';e.textContent=t;e.style.left=((x+.5)*100/M.w)+'%';e.style.top=(y*100/M.h)+'%';$('board').appendChild(e);setTimeout(()=>e.remove(),950)}
+function sensor(ev,yes){const M=G.M;const n=findNode(ev.id);if(!n)return;let x=ev.x,y=ev.y;if(n.node.c!=='s'){x+=DIRS[ev.d][0];y+=DIRS[ev.d][1]}
+ const e=document.createElement('div');e.className='sensor '+(yes?'y':'n');e.style.left=(x*100/M.w)+'%';e.style.top=(y*100/M.h)+'%';e.style.width=(100/M.w)+'%';e.style.height=(100/M.h)+'%';
+ $('board').appendChild(e);setTimeout(()=>e.remove(),Math.max(250,420/G.speed))}
+
+/* palet */
+function renderPalette(){$('palette').innerHTML=[...G.lv.p].map(c=>palHTML(c)).join('')}
+function palHTML(c){const b=BK[c];const lab=c==='P'?'':c==='+'?'Sayaç':b.lab;return `<div class="blk pal ${b.cls}${b.make?' cont':''}" data-code="${c}">${I[c]}${lab?`<span>${lab}</span>`:''}</div>`}
+
+/* program ağacı */
+function getList(k){if(k==='main')return G.prog.main;if(k==='f1')return G.prog.f1;const f=findNode(k);return f&&f.node.body}
+function findNode(id){if(!id)return null;
+ const walk=(list,root,lk)=>{for(let i=0;i<list.length;i++){const n=list[i];if(n.id===id)return{node:n,list,index:i,root,listKey:lk};if(n.body){const r=walk(n.body,root,n.id);if(r)return r}}return null};
+ return walk(G.prog.main,'main','main')||walk(G.prog.f1,'f1','f1')}
+function rootOf(k){if(k==='main'||k==='f1')return k;const f=findNode(k);return f?f.root:'main'}
+function inSub(node,k){return node.id===k||(node.body||[]).some(c=>inSub(c,k))}
+function hasCall(node){return node.t==='P'||(node.body||[]).some(hasCall)}
+function limitOf(root){return root==='main'?G.lv.max:G.lv.fmax}
+function fixCursor(){if(!getList(G.cur.list))G.cur={list:'main',i:G.prog.main.length};const L=getList(G.cur.list);G.cur.i=Math.max(0,Math.min(G.cur.i,L.length))}
+
+function full(root,extra){if(countBlocks(G.prog[root])+extra>limitOf(root)){
+  const s=$('strips').querySelector('.strip.'+root);if(s){s.classList.remove('shake');s.offsetWidth;s.classList.add('shake')}
+  msg(`Blok sınırı ${limitOf(root)}! Daha kısa bir yol düşün: belki bir döngü işe yarar?`,'warn');beep(200,.2,'square',.06);return true}return false}
+function edited(){if(G.run)resetBoard()}
+function insert(code,at){const root=rootOf(at.list);
+ if(code==='P'&&root==='f1'){msg('F1 kendi içinde kullanılamaz. F1 bloğunu ana programa koy!','warn');return}
+ if(full(root,1))return;
+ const node=BK[code].make?BK[code].make():{t:code};node.id='b'+(++UID);
+ getList(at.list).splice(at.i,0,node);
+ G.cur=node.body?{list:node.id,i:0}:{list:at.list,i:at.i+1};G.sel=null;beep(660,.08,'triangle',.08);edited();renderProg()}
+function moveNode(id,at){const f=findNode(id);if(!f||inSub(f.node,at.list))return;const root=rootOf(at.list);
+ if(root==='f1'&&hasCall(f.node)){msg('F1 kendi içinde kullanılamaz.','warn');return}
+ if(root!==f.root&&full(root,countBlocks([f.node])))return;
+ f.list.splice(f.index,1);let i=at.i;if(f.listKey===at.list&&f.index<i)i--;
+ getList(at.list).splice(i,0,f.node);G.cur={list:at.list,i:i+1};G.sel=null;edited();renderProg()}
+function delNode(id){const f=findNode(id);if(!f)return;f.list.splice(f.index,1);G.cur={list:f.listKey,i:f.index};G.sel=null;fixCursor();beep(330,.08,'triangle',.06);edited();renderProg()}
+$('bDel').onclick=()=>{if(G.sel){delNode(G.sel);return}const L=getList(G.cur.list);
+ if(G.cur.i>0)delNode(L[G.cur.i-1].id);
+ else if(G.cur.list!=='main'&&G.cur.list!=='f1'){const f=findNode(G.cur.list);G.cur={list:f.listKey,i:f.index+1};renderProg()}
+ else toast('Silinecek blok yok')};
+$('bClear').onclick=()=>{const lv=G.lv;G.prog={main:withIds(parseProg(lv.st||'')),f1:[]};G.cur={list:'main',i:G.prog.main.length};G.sel=null;edited();renderProg()};
+
+const CARET='<i class="caret"></i>';
+function listHTML(list,k){const act=G.cur.list===k;let h=`<div class="list${act?' active':''}" data-list="${k}">`;
+ list.forEach((n,i)=>{if(act&&G.cur.i===i)h+=CARET;h+=blkHTML(n)});
+ if(act&&G.cur.i===list.length)h+=CARET;
+ if(!list.length&&!act)h+=`<span class="ph">${k==='main'||k==='f1'?'Buraya blok ekle':'boş'}</span>`;
+ return h+'</div>'}
+function blkHTML(n,mini){const c=codeOf(n),b=BK[c],st=(!mini&&G.sel===n.id?' sel':'');const ida=mini?'':` data-id="${n.id}"`;
+ if(!n.body){const lab=c==='P'?'':c==='+'?'Sayaç':b.lab;return `<div class="blk ${b.cls}${st}"${ida}>${I[c]}${lab?`<span>${lab}</span>`:''}</div>`}
+ let head=`${I[c]}<span>${b.lab}</span>`;
+ if(n.t==='rep')head+=`<button class="chip"${mini?'':` data-chip="${n.id}"`}>${n.n==='c'?'sayaç':n.n} kez</button>`;
+ const body=mini?`<div class="list">${n.body.map(x=>blkHTML(x,true)).join('')}</div>`:listHTML(n.body,n.id);
+ return `<div class="blk cont ${b.cls}${st}"${ida}><div class="head">${head}</div>${body}</div>`}
+function renderProg(){fixCursor();const lv=G.lv;
+ const strip=(k,title,list,lim)=>{const n=countBlocks(list);return `<div class="strip ${k}"><div class="shead"><span>${title}</span><span class="cnt${n>=lim?' full':''}">${n} / ${lim} blok</span></div>${listHTML(list,k)}</div>`};
+ let h=strip('main','Program',G.prog.main,lv.max);
+ if(G.hasF1)h+=strip('f1','<span class="tx" style="background:var(--bP);color:#fff;border-radius:8px;padding:0 8px">F1</span> fonksiyonu',G.prog.f1,lv.fmax);
+ $('strips').innerHTML=h;
+ if(D&&D.drag&&D.id){const e=$('strips').querySelector(`[data-id="${D.id}"]`);if(e)e.classList.add('dragging')}
+ const n=countBlocks(G.prog.main)+countBlocks(G.prog.f1);
+ $('info').innerHTML=lv.sandbox?`${n} blok`:`${n} blok · ⭐⭐⭐ için en fazla ${lv.par}`}
+
+/* dokunma ve sürükleme */
+let D=null;
+document.addEventListener('pointerdown',e=>{if(G.busy||$('game').classList.contains('hidden'))return;
+ if(e.target.closest('.chip'))return;
+ const pal=e.target.closest('#palette .pal');const inS=e.target.closest('#strips');if(!pal&&!inS)return;
+ const blk=pal||e.target.closest('#strips .blk[data-id]');
+ D={x:e.clientX,y:e.clientY,pal:!!pal,code:pal&&pal.dataset.code,id:!pal&&blk?blk.dataset.id:null,el:blk,target:e.target,drag:false};
+ if(D.pal||D.id){try{e.target.releasePointerCapture&&e.target.releasePointerCapture(e.pointerId)}catch(_){}}});
+document.addEventListener('pointermove',e=>{if(!D)return;
+ if(!D.drag){if(!(D.pal||D.id)||Math.hypot(e.clientX-D.x,e.clientY-D.y)<12)return;
+  D.drag=true;closePicker();const g=D.el.cloneNode(true);g.classList.add('ghost');g.classList.remove('sel','run','err');g.style.width=Math.min(D.el.offsetWidth,320)+'px';document.body.appendChild(g);D.ghost=g;
+  if(D.id)D.el.classList.add('dragging');D.saved={...G.cur}}
+ e.preventDefault();D.ghost.style.left=e.clientX+'px';D.ghost.style.top=e.clientY+'px';
+ const t=dropAt(e.clientX,e.clientY);
+ if(t&&(t.list!==G.cur.list||t.i!==G.cur.i)){G.cur=t;renderProg()}},{passive:false});
+document.addEventListener('pointerup',e=>{if(!D)return;const d=D;
+ if(d.drag){d.ghost.remove();const t=dropAt(e.clientX,e.clientY);D=null;
+  if(t){if(d.pal){G.cur=d.saved;insert(d.code,t)}else moveNode(d.id,t)}
+  else if(d.id){delNode(d.id);toast('Blok çöpe atıldı')}
+  else{G.cur=d.saved;renderProg()}
+  return}
+ D=null;tap(d)});
+document.addEventListener('pointercancel',()=>{if(D&&D.ghost){D.ghost.remove();if(D.saved)G.cur=D.saved}D=null;if(G.lv)renderProg()});
+
+function dropAt(x,y){if(D&&D.ghost)D.ghost.style.display='none';const el=document.elementFromPoint(x,y);if(D&&D.ghost)D.ghost.style.display='';
+ if(!el||!el.closest('#strips'))return null;
+ let lst=el.closest('.list');
+ if(!lst){const s=el.closest('.strip');if(!s)return null;lst=s.querySelector(':scope>.list')}
+ const k=lst.dataset.list;if(!k)return null;
+ if(D&&D.id){const f=findNode(D.id);if(f&&inSub(f.node,k))return null}
+ const kids=[...lst.children].filter(c=>c.classList.contains('blk')&&!c.classList.contains('dragging'));
+ const ids=kids.map(c=>c.dataset.id);
+ let i=0;for(const c of kids){const r=c.getBoundingClientRect();if(y<r.top)break;if(y<=r.bottom&&x<r.left+r.width/2)break;i++}
+ // sürüklenen bloğu (gizli değil) indeks hesabına kat
+ const L=getList(k);let idx=i<ids.length?L.findIndex(n=>n.id===ids[i]):L.length;
+ if(D&&D.id&&i>=ids.length){idx=L.length}
+ return {list:k,i:idx<0?L.length:idx}}
+
+function tap(d){if(d.pal){insert(d.code,G.cur);return}
+ const el=d.target,blk=el.closest('#strips .blk[data-id]'),lst=el.closest('.list');
+ if(blk&&lst&&blk.contains(lst)&&lst!==blk){G.cur={list:lst.dataset.list,i:getList(lst.dataset.list).length};G.sel=null}
+ else if(blk){const f=findNode(blk.dataset.id);if(!f)return;G.sel=G.sel===f.node.id?null:f.node.id;G.cur={list:f.listKey,i:f.index+1};
+  if(G.sel)msg('Blok seçildi. Silmek için Sil düğmesine bas ya da bloğu sürükleyip dışarı at. Yeni blok bunun arkasına eklenir.')}
+ else if(lst){G.cur={list:lst.dataset.list,i:getList(lst.dataset.list).length};G.sel=null}
+ else{const s=el.closest('.strip');if(s){const k=s.classList.contains('f1')?'f1':'main';G.cur={list:k,i:getList(k).length};G.sel=null}}
+ renderProg()}
+
+/* sayı seçici */
+document.addEventListener('click',e=>{const c=e.target.closest('.chip[data-chip]');if(c&&!G.busy){openPicker(c);return}
+ if(!e.target.closest('#picker'))closePicker()});
+function openPicker(chip){const f=findNode(chip.dataset.chip);if(!f)return;const p=$('picker');
+ let h='';for(let n=2;n<=9;n++)h+=`<button data-v="${n}" class="${f.node.n===n?'on':''}">${n}</button>`;
+ if(G.lv.p.includes('+'))h+=`<button data-v="c" class="wide${f.node.n==='c'?' on':''}">sayaç kez</button>`;
+ p.innerHTML=h;p.classList.remove('hidden');const r=chip.getBoundingClientRect(),pw=p.offsetWidth,ph=p.offsetHeight;
+ p.style.left=Math.max(8,Math.min(innerWidth-pw-8,r.left))+'px';p.style.top=(r.bottom+ph+8<innerHeight?r.bottom+6:Math.max(8,r.top-ph-6))+'px';
+ p.querySelectorAll('button').forEach(b=>b.onclick=ev=>{ev.stopPropagation();f.node.n=b.dataset.v==='c'?'c':+b.dataset.v;closePicker();edited();renderProg()})}
+function closePicker(){$('picker').classList.add('hidden')}
+
+/* çalıştırma */
+const ACT=new Set(['move','turnL','turnR','pick','light','noop','bump','count','yes','no']);
+function setBusy(b){G.busy=b;$('game').classList.toggle('busy',b);$('bRun').textContent=b?'⏸ Dur':'▶ Çalıştır'}
+function prepRun(){if(!countBlocks(G.prog.main)){msg('Önce programa blok ekle! Yukarıdaki bloklara dokun.','warn');talk('Önce programa blok ekle.');return false}
+ if(G.run&&G.run.over)resetBoard();
+ if(!G.run){resetBoard();G.got=new Set();const r=simulate(G.M,G.prog.main,G.prog.f1);G.run=Object.assign(r,{i:0,over:false});G.sel=null;renderProg();msg('Pırıl çalışıyor...')}
+ return true}
+$('bRun').onclick=()=>{hush();closePicker();if(G.busy){clearTimeout(G.timer);setBusy(false);msg('Durdu. Devam için Çalıştır ya da Adım.');return}
+ if(!prepRun())return;setBusy(true);tick()};
+$('bStep').onclick=()=>{hush();closePicker();if(G.busy){clearTimeout(G.timer);setBusy(false)}if(!prepRun())return;
+ const r=G.run;while(r.i<r.ev.length){const e=r.ev[r.i++];apply(e);if(ACT.has(e.type))break}
+ if(r.i<r.ev.length&&r.ev[r.i].type==='win')apply(r.ev[r.i++]);
+ if(r.i>=r.ev.length)finish()};
+$('bReset').onclick=()=>{hush();resetBoard();msg('Pırıl başa döndü. Programın duruyor.')};
+$('bSpeed').onclick=()=>{G.speed=G.speed===1?2.2:1;$('bSpeed').textContent=G.speed===1?'🐢':'🐇';$('board').style.setProperty('--sp',G.speed);toast(G.speed===1?'Yavaş':'Hızlı')};
+function tick(){const r=G.run;if(!r)return;if(r.i>=r.ev.length){finish();return}const e=r.ev[r.i++];const dt=apply(e);G.timer=setTimeout(tick,dt/G.speed)}
+function mark(id,cls){document.querySelectorAll('#strips .run').forEach(x=>x.classList.remove('run'));if(!id)return;const el=$('strips').querySelector(`[data-id="${id}"]`);if(el){el.classList.add(cls);if(cls==='run'||cls==='err')el.scrollIntoView({block:'nearest'})}}
+function apply(e){const R=$('robot');R.classList.remove('noop','bump');if(e.type!=='win')mark(e.id,'run');
+ switch(e.type){
+  case 'move':placeRobot(e.x,e.y);beep(440,.05,'triangle',.05);return 420;
+  case 'turnL':G.rot-=90;$('rr').style.transform=`rotate(${G.rot}deg)`;return 340;
+  case 'turnR':G.rot+=90;$('rr').style.transform=`rotate(${G.rot}deg)`;return 340;
+  case 'pick':$('c'+e.key.replace(',','_')).classList.add('got');G.got.add(e.key);renderHud();beep(880,.15,'triangle',.1);pop(e.x,e.y,'+1 ⭐');return 420;
+  case 'light':$('c'+e.key.replace(',','_')).classList.add('lit');G.got.add(e.key);renderHud();beep(990,.18,'sine',.1);return 420;
+  case 'noop':R.offsetWidth;R.classList.add('noop');pop(e.x,e.y,'burada bir şey yok');return 420;
+  case 'bump':R.offsetWidth;R.classList.add('bump');beep(140,.25,'square',.07);mark(e.id,'err');return 600;
+  case 'count':G.k=e.k;const kv=$('kval');if(kv){kv.textContent=e.k;kv.parentElement.classList.remove('shake');kv.parentElement.offsetWidth;kv.parentElement.classList.add('shake')}beep(720,.08,'square',.05);return 380;
+  case 'yes':case 'no':sensor(e,e.type==='yes');return 360;
+  case 'loop':case 'call':return 180;
+  case 'win':return 0}
+ return 200}
+function finish(){const r=G.run;if(!r||r.over)return;r.over=true;setBusy(false);
+ if(r.status==='win'){win();return}
+ if(r.status==='bump'){const t='Bonk! Pırıl\'ın önü kapalı. Kırmızı bloğa bak ve programı düzelt.';msg(t,'warn');talk('Bonk! Pırılın önü kapalı. Kırmızı bloğa bak.');return}
+ mark(null);
+ if(r.status==='loop'){msg('Pırıl çok uzun yürüdü! Döngü hiç bitmiyor olabilir.','warn');talk('Pırıl çok yoruldu. Döngü hiç bitmiyor olabilir.');return}
+ const left=r.total-r.done;let t;
+ if(left>0){const M=G.M;let s=0,l=0;for(const k in M.tg)if(!G.got.has(k))M.tg[k]==='*'?s++:l++;
+  t=`Program bitti ama ${[s?s+' yıldız':'',l?l+' lamba':''].filter(Boolean).join(' ve ')} kaldı. Biraz daha ekle!`}
+ else t='Neredeyse! Pırıl bayrağa ulaşamadı. Biraz daha ilerle.';
+ msg(t,'warn');talk(t)}
+function win(){const lv=G.lv,n=countBlocks(G.prog.main)+countBlocks(G.prog.f1);$('robot').classList.add('win');mark(null);chime();confetti();
+ if(lv.sandbox){msg('Bölümünü çözdün! Harika tasarım.','good');talk('Harika! Kendi bölümünü çözdün, Yavuz Selim.');
+  modal(`<h2>🎉 Bölüm çözüldü!</h2><p>${n} blok kullandın.</p><div class="row"><button class="btn b-card" data-act="again">Tekrar dene</button><button class="btn b-go" data-act="edit">🛠 Atölyeye dön</button></div>`,{again:()=>{closeModal();resetBoard()},edit:()=>{closeModal();openEditor()}});return}
+ const st=n<=lv.par?3:n<=lv.par+2?2:1;const prev=S.stars[lv.key]||0;if(st>prev){S.stars[lv.key]=st;save()}
+ const praise=['Harika','Süper','Muhteşem','Bravo','Çok iyi'][Math.floor(Math.random()*5)];
+ const tip=st<3?`<p>${n} blok kullandın. <b>${lv.par}</b> blokla 3 yıldız alabilirsin. Daha kısa bir yol bulabilir misin?</p>`:`<p>${n} blokla çözdün. Tam bir programcı gibi!</p>`;
+ const nx=nextLevel(lv);
+ msg(`${praise} Yavuz Selim! ${st} yıldız.`,'good');talk(`${praise} Yavuz Selim! ${st} yıldız kazandın.`+(st<3?` ${lv.par} blokla üç yıldız alabilirsin.`:''));
+ modal(`<h2>${praise}! 🎉</h2><div class="big">${'⭐'.repeat(st)}<span style="opacity:.25">${'⭐'.repeat(3-st)}</span></div>${tip}<div class="row"><button class="btn b-card" data-act="again">↺ Tekrar dene</button>${nx?'<button class="btn b-go" data-act="next">Sonraki görev ▶</button>':'<button class="btn b-go" data-act="home">🏠 Ana ekran</button>'}</div>`,
+  {again:()=>{closeModal();resetBoard()},next:()=>{closeModal();nx.ci!==lv.ci?openChapterOrStart(nx):startLevel(nx)},home:()=>{closeModal();goHome()}})}
+function nextLevel(lv){const i=LV.indexOf(lv)+1;if(i>=LV.length)return null;const n=LV[i];return levelUnlocked(n.ci,n.li)?n:null}
+function openChapterOrStart(n){startLevel(n)}
+function confetti(){const cols=['#ffd54a','#2fae5b','#e8453c','#2f7be8','#ff8a3d','#c06bff'];for(let i=0;i<40;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%cols.length];c.style.animationDuration=(1.6+Math.random()*1.6)+'s';c.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3800)}}
+
+$('gBack').onclick=()=>{hush();clearTimeout(G.timer);setBusy(false);if(G.lv&&G.lv.sandbox)openEditor();else openChapter(G.lv?G.lv.ci:0)};
+$('gHint').onclick=()=>{const lv=G.lv;let t=lv.h||'';if(!lv.sandbox)t+=` En iyi çözüm ${lv.par} blok.`;msg(t);talk(t)};
+
+/* modal */
+function modal(html,acts){$('mcard').innerHTML=html;$('modal').classList.remove('hidden');$('mcard').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>acts[b.dataset.act]())}
+function closeModal(){$('modal').classList.add('hidden')}
+
+/* ---- atölye (tasarım) ---- */
+const ETOOLS=[['.','Zemin'],['t','Ağaç'],['#','Kaya'],['*','Yıldız'],['o','Lamba'],['F','Bayrak'],['R','Robot']];
+let etool='t';
+function sandRows(){if(!S.sand)S.sand=['tttttt','.*...F','.tt.tt','.t..o.','.t.t..','^.....'];return S.sand}
+function openEditor(){hush();show('editor');renderEditor();talk('Kendi bölümünü tasarla! Bir araç seç ve karelere dokun.')}
+function renderEditor(){const rows=sandRows(),M=parseMap(rows),b=$('eboard');b.style.setProperty('--c',M.w);b.style.setProperty('--r',M.h);
+ let h='';for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++){const ch=rows[y][x];const isR='^>v<'.includes(ch);const c2=isR?'.':ch;
+  h+=`<div class="cell${(x+y)%2?' alt':''}${c2==='t'||c2==='#'?' t':''}" data-x="${x}" data-y="${y}">${isR?`<svg viewBox="0 0 100 100" style="transform:rotate(${'^>v<'.indexOf(ch)*90}deg)">${ART.robot.replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`:(ART[c2]||'')}</div>`}
+ b.innerHTML=h;
+ b.querySelectorAll('.cell').forEach(c=>c.onclick=()=>editCell(+c.dataset.x,+c.dataset.y));
+ $('etools').innerHTML=ETOOLS.map(([k,l])=>`<button class="etool${etool===k?' on':''}" data-k="${k}">${k==='R'?ART.robot:k==='.'?'<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="6" fill="#e7f3cf" stroke="#9cb87a" stroke-width="2"/></svg>':ART[k]}<span>${l}</span></button>`).join('');
+ $('etools').querySelectorAll('.etool').forEach(b=>b.onclick=()=>{etool=b.dataset.k;renderEditor()})}
+function editCell(x,y){const rows=sandRows().map(r=>r.split(''));const cur=rows[y][x];
+ if(etool==='R'){if('^>v<'.includes(cur))rows[y][x]='^>v<'['^>v<'.indexOf(cur)+1&3];else{rows.forEach(r=>r.forEach((c,i)=>{if('^>v<'.includes(c))r[i]='.'}));rows[y][x]='^'}}
+ else{if(etool==='F')rows.forEach(r=>r.forEach((c,i)=>{if(c==='F')r[i]='.'}));rows[y][x]=cur===etool&&etool!=='.'?'.':etool}
+ S.sand=rows.map(r=>r.join(''));save();beep(600,.05,'triangle',.05);renderEditor()}
+$('eSize').onclick=()=>{const rows=sandRows();const sizes=[[5,5],[6,6],[7,7],[8,6]];let i=sizes.findIndex(s=>s[0]===rows[0].length&&s[1]===rows.length);const [w,h]=sizes[(i+1)%sizes.length];
+ const nr=[];for(let y=0;y<h;y++){let r='';for(let x=0;x<w;x++)r+=(rows[y]&&rows[y][x])||'.';nr.push(r)}
+ if(!nr.some(r=>/[\^>v<]/.test(r))){nr[h-1]='^'+nr[h-1].slice(1)}S.sand=nr;save();renderEditor();toast(`${w} × ${h}`)};
+$('eClear').onclick=()=>{const rows=sandRows();const w=rows[0].length,h=rows.length;S.sand=Array.from({length:h},(_,y)=>y===h-1?'^'+'.'.repeat(w-1):'.'.repeat(w));save();renderEditor()};
+$('eBack').onclick=goHome;
+$('ePlay').onclick=()=>{const rows=sandRows(),M=parseMap(rows);
+ if(!M.robot){toast('Önce Pırıl\'ı tahtaya koy!');return}
+ if(!M.flag&&!Object.keys(M.tg).length){toast('Bir bayrak, yıldız ya da lamba ekle!');return}
+ startLevel({sandbox:true,key:'sandbox',n:'Benim bölümüm',m:rows.slice(),p:'FLRAnPijkW+',max:40,fmax:15,par:0,h:'Kendi bölümünü programla. Bütün bloklar açık!'})};
+
+/* ---- ebeveyn ---- */
+function openParent(){hush();
+ $('ptxt').innerHTML=`<p>Bu oyun, Yavuz Selim'in ekran başında <b>kendi kendine</b> kodlamaya başlaması için hazırlandı. Okuma yükü az, bloklar büyük; her görevde küçük robot Pırıl'ı bir program yazarak hedefe götürüyor.</p>
+ <h3>Öğrettiği kavramlar</h3><ul>
+ <li><b>1. Sıralama:</b> Bilgisayar komutları yazıldığı sırayla, tek tek yapar.</li>
+ <li><b>2. Hata ayıklama:</b> Hazır ama bozuk programı çalıştırıp hatayı bulma ve düzeltme. Hata bir ceza değil, işin doğal parçası.</li>
+ <li><b>3. Döngüler:</b> "Tekrarla" ile aynı işi kısa yazma; döngü içinde döngü.</li>
+ <li><b>4. Fonksiyonlar:</b> F1 şeridine bir kere yazılan alt program, istenen yerde yeniden kullanılır. Büyük problemi parçalara bölmeyi öğretir.</li>
+ <li><b>5. Koşullar ve sensörler:</b> "Eğer önü boşsa / kapalıysa / üstünde eşya varsa" ve "önü boşken tekrarla" ile robot ortama bakıp karar verir.</li>
+ <li><b>6. Değişkenler:</b> Sayaç kutusunu her turda büyüterek giderek uzayan desenler (sarmal, merdiven) çizer.</li></ul>
+ <p>Yıldızlar daha az blokla çözmeyi ödüllendirir: bu, verimli ve genellenebilir çözüm aramayı (algoritmik düşünme) teşvik eder. Her bölümün başında çocuğa kısa bir kavram kartı çıkar.</p>
+ <h3>Okuldaki robotik setlerle bağlantısı</h3>
+ <p>mBot (mBlock), LEGO Education SPIKE / WeDo ve benzeri okul robotik setleri de tam olarak bu blok mantığıyla programlanır: hareket komutları, tekrar döngüleri, "eğer sensör... ise" koşulları ve değişkenler. Burada öğrendikleri, ileride gerçek bir robotu programlarken doğrudan işine yarar. Ayrıca adım adım düşünme ve örüntü bulma, BİLSEM'deki mantık sorularına da destek olur.</p>
+ <h3>Küçük öneriler</h3><ul>
+ <li>Günde 15–20 dakika yeterli. Takıldığında çözümü söylemek yerine "Pırıl şu an hangi yöne bakıyor?" gibi sorular sorun.</li>
+ <li>Programını size <b>sesli anlatmasını</b> isteyin; bu, kavramı pekiştirmenin en iyi yolu.</li>
+ <li>"Adım" düğmesi programı tek tek çalıştırır; hata ayıklamada çok işe yarar.</li>
+ <li>Atölye bölümünde kendi bölümünü tasarlayıp size çözdürebilir.</li></ul>
+ <p style="opacity:.7">İlerleme bu tablette (tarayıcıda) saklanır; internete bir şey gönderilmez.</p>`;
+ let total=0,max=0;const rows=CH.map((c,ci)=>{const s=chStars(ci);total+=s;max+=c.L.length*3;return `<li><b>${ci+1}. ${c.t}:</b> ${chSolved(ci)} / ${c.L.length} görev, ⭐ ${s} / ${c.L.length*3}</li>`}).join('');
+ $('pprog').innerHTML=`<h3 style="margin-top:0">İlerleme</h3><ul>${rows}</ul><p><b>Toplam: ⭐ ${total} / ${max}</b></p>`;
+ voiceBtns();show('parent')}
+$('toParent').onclick=openParent;$('pBack').onclick=goHome;
+$('pAll').onclick=()=>{S.all=!S.all;save();voiceBtns();toast(S.all?'Tüm bölümler açıldı':'Bölümler sırayla açılacak')};
+$('pReset').onclick=()=>{if(confirm('Tüm yıldızlar ve ilerleme silinsin mi?')){S.stars={};S.seen={};save();openParent();toast('İlerleme sıfırlandı')}};
+
+/* başlangıç */
+(function(){const h=['Merhaba Yavuz Selim! Pırıl yeni komutlar öğrenmeye hazır.','Hoş geldin Yavuz Selim! Bugün Pırıl\'a ne öğreteceğiz?','Selam Yavuz Selim! Hadi bir robot programlayalım.'];
+ $('hello').textContent=h[Math.floor(Math.random()*h.length)];renderHome();show('home')})();
+</script>
+</body>
+</html>
