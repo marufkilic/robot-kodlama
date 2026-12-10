@@ -141,7 +141,7 @@ p{margin:.3em 0}
 .pal{cursor:grab}
 .pal.cont{flex-direction:row;align-items:center;padding:4px 12px 4px 8px}
 .pal.cont::after{content:"";width:24px;height:30px;border-radius:6px;background:rgba(255,255,255,.85);margin-left:2px}
-.bF{background:var(--bF)}.bT{background:var(--bT)}.bA{background:var(--bA)}.bN{background:var(--bN)}.bP{background:var(--bP)}.bI{background:var(--bI)}.bW{background:var(--bW)}.bC{background:var(--bC)}
+.bO{background:#34408f}.bF{background:var(--bF)}.bT{background:var(--bT)}.bA{background:var(--bA)}.bN{background:var(--bN)}.bP{background:var(--bP)}.bI{background:var(--bI)}.bW{background:var(--bW)}.bC{background:var(--bC)}
 .tools{display:flex;gap:8px;align-items:center}
 .tools .btn{min-height:56px;font-size:18px}
 .tools .info{flex:1;text-align:right;font-weight:700;font-size:16px;line-height:1.15;opacity:.9}
@@ -177,6 +177,19 @@ p{margin:.3em 0}
 .prow{display:flex;flex-wrap:wrap;gap:10px}
 .confetti{position:fixed;top:-20px;width:12px;height:16px;z-index:41;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.cell.cr,.cell.cP{background:#ef6f64}.cell.cg{background:#35b45a}.cell.cb{background:#4a8ff0}
+.cell.cr,.cell.cg,.cell.cb,.cell.cP{box-shadow:inset 0 0 0 4px rgba(255,255,255,.55)}
+.cell.guess::after{content:"?";position:absolute;inset:5%;border:4px dashed #6a3fc0;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:28px;color:#6a3fc0;background:rgba(106,63,192,.18);z-index:1}
+.cell.guess.bad::after{border-color:var(--bad);color:var(--bad);background:rgba(232,69,60,.15);content:"✗"}
+.cell.guess.good::after{border-color:var(--ok);color:var(--ok);background:rgba(47,174,91,.15);content:"✓"}
+#game.pred #palette,#game.pred #bDel,#game.pred #bClear{display:none}
+#game.pred .cell{cursor:pointer}
+#game.pred:not(.tried) #bStep{display:none}
+.ctext{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:18px;background:#1f2533;color:#e8ecf4;border-radius:12px;padding:8px 0;line-height:1.55;margin-top:4px;overflow-x:auto}
+.ln{display:flex;padding:0 10px;white-space:pre;border-radius:4px}
+.ln .no{width:2.2em;opacity:.4;text-align:right;margin-right:12px;flex:none}
+.ln.run{background:rgba(255,213,74,.38)}.ln.err{background:rgba(232,69,60,.55)}
+.ctext .kF{color:#8ec0ff}.ctext .kT{color:#c7a6ff}.ctext .kA{color:#ffc35c}.ctext .kN{color:#ffa06a}.ctext .kP{color:#6ee59b}.ctext .kI{color:#5fe0d2}.ctext .kW{color:#ff8fc4}.ctext .kC{color:#ff8a9e}.ctext .kO{color:#aab6ff}.ctext .num{color:#ffe27a}.ctext .cm{color:#7c8699;font-style:italic}
 @media (max-height:520px) and (orientation:landscape){.blk{min-height:46px}.btn{min-height:50px}.gface{display:none}}
 </style>
 </head>
@@ -237,6 +250,7 @@ p{margin:.3em 0}
    <div class="tools">
     <button class="btn b-card" id="bDel">⌫ Sil</button>
     <button class="btn b-soft" id="bClear">🗑 Temizle</button>
+    <button class="btn b-soft" id="bText">&lt;/&gt; Kod</button>
     <div class="info" id="info"></div>
    </div>
   </div>
@@ -287,10 +301,13 @@ p{margin:.3em 0}
 /*CORE-START*/
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
 // Harita: . zemin, t ağaç, # kaya, * yıldız, o lamba, F bayrak, ^ > v < robot (yönüyle)
+// renkli zemin: r kırmızı, g yeşil, b mavi, P kırmızı durak (program orada bitmeli)
 // Program dili: F ileri, L sola, R sağa, A al/yak, P F1, + sayaç, 3{..} tekrarla, c{..} sayaç kez,
 // W{..} önü boşken, ?c{..} önü boşsa, ?w{..} önü kapalıysa, ?s{..} üstünde eşya varsa
+// U{..} kırmızı değilken, ?g{..} yeşildeyse, ?b{..} mavideyse, ?3{..} sayaç 3 ise
+// pr:1 tahmin bölümü (program verilir, çocuk bitiş karesini tahmin eder); fo:1 yalnız bayrak gerekli
 const CH=[
-{t:'Sıralama',sub:'Komutları doğru sıraya diz',c:'#2f7be8',p:'FLR',
+{id:1,t:'Sıralama',sub:'Komutları doğru sıraya diz',c:'#2f7be8',p:'FLR',
  intro:'<p>Robotlar ne yapacaklarını kendi kendine bilmez. Onlara <b>sırayla</b> komut veririz.</p><p>Pırıl blokları <b>soldan sağa</b>, tek tek yapar. Sıra değişirse sonuç da değişir!</p>',
  ex:'F F R F',
  L:[
@@ -303,7 +320,7 @@ const CH=[
  {n:'Geri Dön',p:'FLRA',m:['ttttt','F.>.*','ttttt'],s:'F F A R R F F F F',max:11,h:'Arkanı dönmek için iki kere aynı yöne dön!'},
  {n:'Büyük Tur',p:'FLRA',m:['>..ot','ttt.t','*...t'],s:'F F F A R F F R F F F A',max:14,h:'Önce lambayı yak, sonra yıldızı topla.'}
  ]},
-{t:'Hata Ayıklama',sub:'Bozuk programı düzelt',c:'#d02f7a',p:'FLRA',
+{id:2,t:'Hata Ayıklama',sub:'Bozuk programı düzelt',c:'#d02f7a',p:'FLRA',
  intro:"<p>Gerçek programcılar da hata yapar! Hatayı bulup düzeltmeye <b>hata ayıklama</b> denir.</p><p>Önce programı çalıştır ve Pırıl'ın nerede şaşırdığını izle. <b>Adım</b> düğmesiyle yavaş yavaş bakabilirsin.</p><p>Bir bloğu silmek için ona dokun, sonra <b>Sil</b>'e bas. Yeni blok, yanıp sönen çizginin yerine eklenir.</p>",
  L:[
  {n:'Yanlış Dönüş',m:['>..t','tt.t','tt.F'],st:'F F L F F L F',s:'F F R F F L F',max:8,h:'Bu programda bir hata var. Önce çalıştır, Pırıl nerede şaşırıyor bak!'},
@@ -313,7 +330,7 @@ const CH=[
  {n:'Unutulan Dönüş',m:['*.>.*','ttttt'],st:'F F A R F F F F A',s:'F F A R R F F F F A',max:11,h:'Pırıl geri dönmek istiyor ama ağaca çarpıyor. Neden?'},
  {n:'İki Hata',m:['t*..','t.to','^..F'],st:'R F L F A F R F F L F A F',s:'R F L F F A R F F R F A F',max:15,h:'Bu sefer iki hata var! Adım adım izle.'}
  ]},
-{t:'Döngüler',sub:'Tekrarla bloğu',c:'#ef6a1c',p:'FLRAn',
+{id:3,t:'Döngüler',sub:'Tekrarla bloğu',c:'#ef6a1c',p:'FLRAn',
  intro:'<p>Aynı şeyi 7 kere yazmak yorucu! <b>Tekrarla</b> bloğunun içine koyduğun bloklar, seçtiğin sayı kadar çalışır.</p><p>Sayıyı değiştirmek için beyaz sayı düğmesine dokun. Tekrarla bloğunun içine blok eklemek için önce içindeki beyaz kutuya dokun.</p>',
  ex:'3{F}',exEq:'F F F',
  L:[
@@ -325,7 +342,18 @@ const CH=[
  {n:'Yıldız Merdiveni',m:['tttt.*','ttt.*t','tt.*tt','t.*ttt','>*tttt'],s:'5{F A L F R}',max:7,h:'Her basamakta aynı hareketler var. Deseni bul!'},
  {n:'Üç Sütun',m:['t*t*t*','t*t*t*','t*t*t*','>.....'],s:'3{F L 3{F A} 2{R} 3{F} L F}',max:13,h:'Bir sütunu topla, geri gel, sağa kay. Sonra hepsini tekrarla.'}
  ]},
-{t:'Fonksiyonlar',sub:'Kendi komutunu yap: F1',c:'#159947',p:'FLRAP',
+{id:8,t:'Tahmin Et',sub:'Kodu oku, sonucu bul',c:'#5b6bd6',p:'',pr:1,
+ intro:"<p>Programcılar kodu yalnızca yazmaz, <b>okur</b> da! Bir programa bakıp ne yapacağını kafanda çalıştırmak, hataları bulmanın en güçlü yoludur.</p><p>Programı oku, parmağınla takip et. Pırıl'ın <b>nerede duracağını</b> tahmin edip tahtada o kareye dokun, sonra <b>Tahmin et</b>'e bas.</p>",
+ L:[
+ {n:'İlk Tahmin',m:['.....','.....','..t..','.....','^....'],s:'F F R F',h:'Pırıl bu programı bitirince hangi karede olur? O kareye dokun.'},
+ {n:'Sağ Sol',m:['t....','.....','.....','.t...','..^..'],s:'F F L F R F',h:'Her dönüşte Pırıl\'ın burnu nereye bakıyor? Dikkatli takip et!'},
+ {n:'Döngüyü Oku',m:['.....','.....','..>..','.....','.....'],s:'3{F R}',h:'Tekrarla bloğunun içi 3 kez çalışır. Kafanda say!'},
+ {n:'Şaşırtmaca',m:['......','......','......','^.....'],s:'4{F F R}',h:'Bu sefer biraz şaşırtıcı olabilir...'},
+ {n:'İç İçe',m:['......','......','......','......','......','>.....'],s:'2{3{F} L}',h:'Döngü içinde döngü. İçteki döngü her turda 3 adım attırır.'},
+ {n:'Uzun Program',m:['......','......','......','......','......','^.....'],s:'F 2{R F L F} 2{F}',h:'Uzun bir program. Satır satır, adım adım oku.'},
+ {n:'Renkli Tahmin',m:['.....','.ttt.','g...g','t.ttt','t^ttt'],s:'F F R 5{F ?g{L}}',h:'Yeşil kareye gelince Pırıl sola dönüyor. Nerede biter?'}
+ ]},
+{id:4,t:'Fonksiyonlar',sub:'Kendi komutunu yap: F1',c:'#159947',p:'FLRAP',
  intro:'<p><b>F1</b> senin icat ettiğin yeni bir komut! Ne yapacağını bir kere yeşil <b>F1</b> şeridine yaz.</p><p>Ana programda <b>F1</b> bloğunu her kullandığında Pırıl o şeridi baştan sona yapar. Büyük işleri küçük parçalara bölmenin en güzel yolu!</p>',
  L:[
  {n:'İlk Fonksiyon',m:['ttttttt','>.*.*.*','ttttttt'],s:'P P P',f:'F F A',max:4,fmax:4,h:'F1 şeridine "ileri, ileri, al" yaz. Ana programda F1 bloğunu üç kez kullan.'},
@@ -335,7 +363,7 @@ const CH=[
  {n:'Çiçek',p:'FLRAPn',m:['ttott','ttott','oo^oo','ttott','ttott'],s:'4{P L}',f:'2{F A} 2{R} 2{F}',max:4,fmax:8,h:'F1 bir yaprağı yakıp merkeze dönsün. Sonra dön ve tekrarla!'},
  {n:'İki Kule',p:'FLRAPn',m:['o...','otto','otto','otto','^tto'],s:'P R 3{F} R P',f:'4{F A}',max:7,fmax:4,h:'Aynı F1 hem yukarı hem aşağı giden kule için işe yarar mı? Dene!'}
  ]},
-{t:'Koşullar',sub:'Sensörlerle karar ver',c:'#0b8f84',p:'FLRAnW',
+{id:5,t:'Koşullar',sub:'Sensörlerle karar ver',c:'#0b8f84',p:'FLRAnW',
  intro:"<p>Pırıl'ın gözleri gibi <b>sensörleri</b> var. <b>Eğer</b> bloğu, Pırıl'ın önüne ya da ayağının altına bakıp karar vermesini sağlar.</p><p><b>Önü boşken tekrarla</b>: yol bitene kadar devam eder. Kaç adım olduğunu bilmesen de çalışır!</p>",
  L:[
  {n:'Duvara Kadar',m:['tttttttttttt','>..........F','tttttttttttt'],s:'W{F}',max:2,h:'Adımları saymadan git: Önü boşken tekrarla bloğunu dene.'},
@@ -346,45 +374,63 @@ const CH=[
  {n:'Basamaklar',p:'FLRAnWj',m:['tttttttt','ttttt..F','tttt..tt','tt...ttt','>..ttttt'],s:'7{?w{L F R} F}',max:7,h:'Önü kapalıysa bir basamak yukarı çık, sonra ilerle.'},
  {n:'Sarmal',p:'FLRAnWk',m:['>.*..','tttt*','..*t.','*ttt*','.*...'],s:'5{W{F ?s{A}} R}',max:7,h:'Hepsini birleştir: duvara kadar yürü, yıldızları topla, duvarda dön.'}
  ]},
-{t:'Değişkenler',sub:'Sayaç ile say',c:'#c81d45',p:'FLRAn+',
- intro:"<p><b>Sayaç</b>, içinde bir sayı saklayan bir kutu gibidir. Başta 0'dır.</p><p><b>Sayaç +1</b> onu bir büyütür. <b>Tekrarla</b> bloğunda sayı yerine <b>sayaç</b> seçersen, Pırıl o anki sayı kadar tekrarlar. Böylece her turda biraz daha uzun yürüyebilir!</p>",
+{id:7,t:'Renkli Zeminler',sub:'Olaylar: renge göre davran',c:'#7a3fc7',p:'FLRnWU',
+ intro:"<p>Pırıl'ın altında bir <b>renk sensörü</b> var! Okuldaki robotlar da (mBot, LEGO) yerdeki renkleri böyle görür.</p><p><b>Kırmızıya kadar tekrarla</b>: Pırıl kırmızı kareye basınca durur. <b>Eğer zemin yeşilse</b>: yeşile gelince ne yapacağını sen söylersin.</p><p>Kırmızı <b>DUR</b> karesi: program bittiğinde Pırıl tam orada olmalı!</p>",
+ L:[
+ {n:'Kırmızıda Dur',m:['tttttttttttt','>.........P.','tttttttttttt'],s:'U{F}',max:2,h:'Pırıl kırmızı DUR karesinde durmalı. Kırmızıya kadar tekrarla bloğunu dene.'},
+ {n:'Yeşilde Sola Dön',p:'FLRnWUY',m:['ttt.tt','.P.gtt','ttt.tt','ttt.tt','>..g..'],s:'U{F ?g{L}}',max:5,h:'Yeşil kareye gelince sola dön. Kırmızıda dur!'},
+ {n:'Renkli Yol',p:'FLRnWUYM',m:['>..b.tt','ttt.ttt','tttg..b','ttt.tt.','ttttttP'],s:'U{F ?g{L} ?b{R}}',max:7,h:'Yeşilde sola, mavide sağa dön. Kırmızıda dur.'},
+ {n:'Yıldızlı Renkler',p:'FLRAnWUYk',m:['tttt.tt','.P.*gtt','tttt.tt','tttt*tt','tttt.tt','>.*.g..'],s:'U{F ?s{A} ?g{L}}',max:7,h:'Yıldız görünce topla, yeşilde dön, kırmızıda dur.'},
+ {n:'Renk Labirenti',p:'FLRAnWUYMk',m:['tttttbP','ttttt.t','tt.tt*t','ttb..g.','tt*tttt','tt.tttt','>.g.ttt'],s:'U{F ?s{A} ?g{L} ?b{R}}',max:9,h:'Bütün renk kurallarını birleştir. Pırıl yolu renklerden bulsun!'}
+ ]},
+{id:6,t:'Değişkenler',sub:'Sayaç ile say',c:'#c81d45',p:'FLRAn+',
+ intro:"<p><b>Sayaç</b>, içinde bir sayı saklayan bir kutu gibidir. Başta 0'dır.</p><p><b>Sayaç +1</b> onu bir büyütür. <b>Tekrarla</b> bloğunda sayı yerine <b>sayaç</b> seçersen, Pırıl o anki sayı kadar tekrarlar. Böylece her turda biraz daha uzun yürüyebilir!</p><p><b>Eğer sayaç = 3 ise</b> bloğuyla, saydığın şeye göre karar da verebilirsin.</p>",
  L:[
  {n:'Büyüyen Adımlar',m:['ttttttttttt','>*.*..*...*','ttttttttttt'],s:'4{+ c{F} A}',max:6,h:'Yıldızlar giderek uzaklaşıyor: 1, 2, 3, 4 adım. Her turda sayacı 1 artır!'},
  {n:'Büyüyen Merdiven',m:['ttttttF','tttttt.','tttttt.','ttt....','ttt.ttt','t...ttt','>.ttttt'],s:'3{+ c{F} L c{F} R}',max:9,h:'Her basamak bir öncekinden büyük. Sayaç kadar ilerle, sayaç kadar çık.'},
  {n:'Sarmal Lambalar',m:['to..o','t.oo.','t.^..','to.o.','o...o'],s:'4{+ 2{c{F} A R}}',max:8,h:'Her turda kenarlar 1 uzuyor. Sayacı ve döngüleri birleştir.'},
  {n:'Kule Sırası',m:['tttto','tttoo','ttooo','toooo','>....'],s:'4{+ F L c{F A} 2{R} c{F} L}',max:13,h:'Kuleler 1, 2, 3, 4 boyunda. Sayaç kadar çık, sayaç kadar in!'},
- {n:'Dev Sarmal',m:['to....o','t.o..o.','t..oo..','t..^...','t.o.o..','to...o.','o.....o'],s:'6{+ 2{c{F} A R}}',max:8,h:'Son görev: 12 lamba ve büyüyen bir sarmal. Sen yaparsın, Yavuz Selim!'}
+ {n:'Dev Sarmal',m:['to....o','t.o..o.','t..oo..','t..^...','t.o.o..','to...o.','o.....o'],s:'6{+ 2{c{F} A R}}',max:8,h:'12 lamba ve büyüyen bir sarmal. Sen yaparsın, Yavuz Selim!'},
+ {n:'Üçüncü Yıldız',fo:1,p:'FLRAnW+Ek',m:['tttttFttttt','tt.tt.tt.tt','tt.tt.tt.tt','tt.tt.tt.tt','>.*.**..**.'],s:'W{F ?s{A + ?3{L}}}',max:8,h:'Topladığın yıldızları say. 3. yıldızı alınca sola dön, bayrak orada!'},
+ {n:'Dördüncü Kapı',fo:1,p:'FLRAnW+Ek',m:['>*.**.*.*.','ttt.tt.t.t','ttt.tt.t.t','tttttt.ttt','ttttttFttt'],s:'W{F ?s{A + ?4{R}}}',max:8,h:'Bu sefer 4. yıldızdan sonra sağa dön. Sayaç saysın, sen karar ver!'}
  ]}
 ];
 
-function parseMap(rows){const h=rows.length,w=Math.max(...rows.map(r=>r.length));const t=[],tg={};let robot=null,flag=null;
+function parseMap(rows){const h=rows.length,w=Math.max(...rows.map(r=>r.length));const t=[],tg={};let robot=null,flag=null,park=null;
  for(let y=0;y<h;y++){t.push([]);for(let x=0;x<w;x++){let ch=rows[y][x]||'t';const di='^>v<'.indexOf(ch);
   if(di>=0){robot={x,y,d:di};ch='.'}
   if(ch==='*'||ch==='o')tg[x+','+y]=ch;
   if(ch==='F')flag={x,y};
+  if(ch==='P')park={x,y};
   t[y].push(ch)}}
- return {w,h,t,tg,robot,flag}}
+ return {w,h,t,tg,robot,flag,park}}
 
-function parseProg(str){if(!str)return[];const toks=str.match(/\?[cws]\{|W\{|(?:\d+|c)\{|\}|[FLRAP+]/g)||[];let i=0;
+function parseProg(str){if(!str)return[];const toks=str.match(/\?(?:[cwsgb]|\d)\{|[WU]\{|(?:\d+|c)\{|\}|[FLRAP+]/g)||[];let i=0;
  function list(){const out=[];while(i<toks.length){const k=toks[i++];if(k==='}')return out;
-  if(k[0]==='?')out.push({t:'if',c:k[1],body:list()});
+  if(k[0]==='?')out.push(/\d/.test(k[1])?{t:'if',c:'k',n:+k[1],body:list()}:{t:'if',c:k[1],body:list()});
   else if(k==='W{')out.push({t:'while',c:'c',body:list()});
+  else if(k==='U{')out.push({t:'while',c:'nr',body:list()});
   else if(k.endsWith('{'))out.push({t:'rep',n:k[0]==='c'?'c':parseInt(k,10),body:list()});
   else out.push({t:k})}
   return out}
  return list()}
 
 function countBlocks(list){let n=0;for(const b of list||[]){n++;if(b.body)n+=countBlocks(b.body)}return n}
-function codeOf(n){if(n.t==='rep')return 'n';if(n.t==='if')return {c:'i',w:'j',s:'k'}[n.c];if(n.t==='while')return 'W';return n.t}
+function codeOf(n){if(n.t==='rep')return 'n';if(n.t==='if')return {c:'i',w:'j',s:'k',g:'Y',b:'M',k:'E'}[n.c];if(n.t==='while')return n.c==='nr'?'U':'W';return n.t}
+function colorAt(M,x,y){const ch=M.t[y][x];return ch==='P'?'r':'rgb'.includes(ch)?ch:''}
 
 function simulate(M,main,f1,limit){limit=limit||600;
  const s={x:M.robot.x,y:M.robot.y,d:M.robot.d,k:0},done=new Set(),ev=[],STOP={};let status=null,depth=0;
- const keys=Object.keys(M.tg);
+ const keys=M.fo?[]:Object.keys(M.tg);
  const blocked=(x,y)=>x<0||y<0||x>=M.w||y>=M.h||M.t[y][x]==='t'||M.t[y][x]==='#';
  const front=()=>[s.x+DIRS[s.d][0],s.y+DIRS[s.d][1]];
- const won=()=>(keys.length>0||!!M.flag)&&keys.every(k=>done.has(k))&&(!M.flag||(s.x===M.flag.x&&s.y===M.flag.y));
+ const goalOk=()=>(keys.length>0||!!M.flag||!!M.park)&&keys.every(k=>done.has(k))&&(!M.flag||(s.x===M.flag.x&&s.y===M.flag.y));
+ const atPark=()=>!!M.park&&s.x===M.park.x&&s.y===M.park.y;
+ const won=()=>!M.park&&goalOk();
  const push=(n,type,key)=>{ev.push({id:n?n.id:null,type,x:s.x,y:s.y,d:s.d,k:s.k,key});if(ev.length>limit){status='loop';throw STOP}};
- const cond=c=>{const [fx,fy]=front();if(c==='c')return !blocked(fx,fy);if(c==='w')return blocked(fx,fy);const k=s.x+','+s.y;return !!M.tg[k]&&!done.has(k)};
+ const cond=n=>{const c=n.c,[fx,fy]=front();if(c==='c')return !blocked(fx,fy);if(c==='w')return blocked(fx,fy);
+  if(c==='g'||c==='b')return colorAt(M,s.x,s.y)===c;if(c==='nr')return colorAt(M,s.x,s.y)!=='r';if(c==='k')return s.k===n.n;
+  const k=s.x+','+s.y;return !!M.tg[k]&&!done.has(k)};
  const check=()=>{if(won()){status='win';ev.push({id:null,type:'win',x:s.x,y:s.y,d:s.d,k:s.k});throw STOP}};
  const exec=list=>{for(const n of list)step(n)};
  function step(n){switch(n.t){
@@ -395,14 +441,14 @@ function simulate(M,main,f1,limit){limit=limit||600;
   case 'P':push(n,'call');if(++depth>30){status='loop';throw STOP}exec(f1||[]);depth--;break;
   case '+':s.k++;push(n,'count');break;
   case 'rep':{const t=n.n==='c'?s.k:n.n;push(n,'loop');for(let i=0;i<t;i++)exec(n.body);break}
-  case 'if':{const r=cond(n.c);push(n,r?'yes':'no');if(r)exec(n.body);break}
-  case 'while':{for(;;){const r=cond(n.c);push(n,r?'yes':'no');if(!r)break;exec(n.body)}break}
+  case 'if':{const r=cond(n);push(n,r?'yes':'no');if(r)exec(n.body);break}
+  case 'while':{for(;;){const r=cond(n);push(n,r?'yes':'no');if(!r)break;exec(n.body)}break}
  }}
- try{exec(main);status='end'}catch(e){if(e!==STOP)throw e}
- return {ev,status,done:done.size,total:keys.length,needFlag:!!M.flag&&!(s.x===M.flag.x&&s.y===M.flag.y),x:s.x,y:s.y}}
+ try{exec(main);status='end';if(M.park&&goalOk()&&atPark()){status='win';ev.push({id:null,type:'win',x:s.x,y:s.y,d:s.d,k:s.k})}}catch(e){if(e!==STOP)throw e}
+ return {ev,status,done:done.size,total:keys.length,needFlag:!!M.flag&&!(s.x===M.flag.x&&s.y===M.flag.y),needPark:!!M.park&&!atPark(),x:s.x,y:s.y,d:s.d}}
 
 const LV=[];
-CH.forEach((c,ci)=>c.L.forEach((l,li)=>{l.ci=ci;l.li=li;l.key=(ci+1)+'-'+(li+1);l.p=l.p||c.p;l.M=parseMap(l.m);
+CH.forEach((c,ci)=>c.L.forEach((l,li)=>{l.ci=ci;l.li=li;l.key=c.id+'-'+(li+1);l.lab=(ci+1)+'-'+(li+1);l.pr=l.pr||c.pr;l.p=l.p!==undefined?l.p:c.p;l.M=parseMap(l.m);l.M.fo=!!l.fo;
  l.par=countBlocks(parseProg(l.s))+countBlocks(parseProg(l.f||''));l.fmax=l.fmax||0;LV.push(l)}));
 /*CORE-END*/
 
@@ -437,6 +483,8 @@ const I={
  '+':'<span class="tx">+1</span>'
 };
 I.j=I.i;I.k=I.i;
+const SW=c=>`<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="${c}" stroke="#fff" stroke-width="2.5"/></svg>`;
+I.Y=SW('#3fbf5f');I.M=SW('#4f8ff0');I.U=SW('#e8453c');I.E='<span class="tx">=</span>';
 const BK={
  F:{lab:'İleri',cls:'bF'},L:{lab:'Sola dön',cls:'bT'},R:{lab:'Sağa dön',cls:'bT'},A:{lab:'Al / Yak',cls:'bA'},
  n:{lab:'Tekrarla',cls:'bN',make:()=>({t:'rep',n:3,body:[]})},
@@ -445,7 +493,11 @@ const BK={
  j:{lab:'Eğer önü kapalıysa',cls:'bI',make:()=>({t:'if',c:'w',body:[]})},
  k:{lab:'Eğer yıldız/lamba üstündeyse',cls:'bI',make:()=>({t:'if',c:'s',body:[]})},
  W:{lab:'Önü boşken tekrarla',cls:'bW',make:()=>({t:'while',c:'c',body:[]})},
- '+':{lab:'Sayaç',cls:'bC'}
+ '+':{lab:'Sayaç',cls:'bC'},
+ U:{lab:'Kırmızıya kadar tekrarla',cls:'bO',make:()=>({t:'while',c:'nr',body:[]})},
+ Y:{lab:'Eğer zemin yeşilse',cls:'bO',make:()=>({t:'if',c:'g',body:[]})},
+ M:{lab:'Eğer zemin maviyse',cls:'bO',make:()=>({t:'if',c:'b',body:[]})},
+ E:{lab:'Eğer sayaç',cls:'bC',make:()=>({t:'if',c:'k',n:3,body:[]})}
 };
 const ART={
  t:'<svg viewBox="0 0 40 40"><ellipse cx="20" cy="34" rx="11" ry="3" fill="rgba(0,0,0,.15)"/><rect x="17" y="24" width="6" height="10" rx="2" fill="#8c5a2b"/><circle cx="20" cy="17" r="12" fill="#3f9e4d"/><circle cx="14" cy="20" r="7" fill="#348a41"/><circle cx="24" cy="12" r="6" fill="#57b862"/></svg>',
@@ -453,16 +505,17 @@ const ART={
  '*':'<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="#ffc928" stroke="#b97f00" stroke-width="1.3" stroke-linejoin="round"/><circle cx="9.5" cy="10.5" r="1" fill="#6b4700"/><circle cx="14.5" cy="10.5" r="1" fill="#6b4700"/></svg>',
  o:'<svg viewBox="0 0 24 24"><path class="bulb" fill="#d6cfc2" d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.6.5 1 1.1 1 1.9V17h5.6v-.8c0-.8.4-1.4 1-1.9A6.5 6.5 0 0 0 12 2.5z"/><rect x="9" y="17.6" width="6" height="2.4" rx="1" fill="#6b5c49"/><rect x="10" y="20.4" width="4" height="1.8" rx=".9" fill="#6b5c49"/></svg>',
  F:'<svg viewBox="0 0 24 24"><ellipse cx="7" cy="21.5" rx="4" ry="1.3" fill="rgba(0,0,0,.18)"/><rect x="5.6" y="2" width="2.4" height="20" rx="1.2" fill="#6b5c49"/><path d="M8 3h12l-3 4.5 3 4.5H8z" fill="#e8453c" stroke="#9e2219" stroke-width="1" stroke-linejoin="round"/></svg>',
+ P:'<svg viewBox="0 0 24 24"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" fill="#d93025" stroke="#fff" stroke-width="1.6"/><text x="12" y="14.6" font-size="6.6" text-anchor="middle" fill="#fff" font-weight="800" font-family="Baloo 2,sans-serif">DUR</text></svg>',
  robot:'<svg viewBox="0 0 100 100"><rect x="13" y="24" width="15" height="58" rx="7" fill="#3d3d4d"/><rect x="72" y="24" width="15" height="58" rx="7" fill="#3d3d4d"/><g stroke="#5f6070" stroke-width="3"><path d="M15 34h11M15 46h11M15 58h11M15 70h11M74 34h11M74 46h11M74 58h11M74 70h11"/></g><rect x="22" y="20" width="56" height="64" rx="20" fill="#ff8a3d" stroke="#2a2118" stroke-width="3.5"/><path d="M40 18L50 5l10 13z" fill="#ffd54a" stroke="#2a2118" stroke-width="3.5" stroke-linejoin="round"/><circle cx="50" cy="52" r="20" fill="#ffe7c4" stroke="#2a2118" stroke-width="3.5"/><circle cx="42" cy="44" r="5.5" fill="#2a2118"/><circle cx="58" cy="44" r="5.5" fill="#2a2118"/><circle cx="43.5" cy="42.5" r="1.8" fill="#fff"/><circle cx="59.5" cy="42.5" r="1.8" fill="#fff"/><circle cx="50" cy="61" r="4" fill="#2fb8d8" stroke="#2a2118" stroke-width="2"/></svg>'
 };
 const FACE='<defs><linearGradient id="gb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff9d52"/><stop offset="1" stop-color="#f07428"/></linearGradient></defs><line x1="60" y1="8" x2="60" y2="24" stroke="#2a2118" stroke-width="4"/><circle cx="60" cy="9" r="7" fill="#ffd54a" stroke="#2a2118" stroke-width="3"/><rect x="18" y="24" width="84" height="66" rx="24" fill="url(#gb)" stroke="#2a2118" stroke-width="4"/><rect x="8" y="46" width="12" height="22" rx="6" fill="#2fb8d8" stroke="#2a2118" stroke-width="3"/><rect x="100" y="46" width="12" height="22" rx="6" fill="#2fb8d8" stroke="#2a2118" stroke-width="3"/><rect x="30" y="36" width="60" height="38" rx="16" fill="#203048"/><g class="eyes"><ellipse cx="47" cy="54" rx="7" ry="8" fill="#7ff0ff"/><ellipse cx="73" cy="54" rx="7" ry="8" fill="#7ff0ff"/><circle cx="49" cy="51" r="2.4" fill="#fff"/><circle cx="75" cy="51" r="2.4" fill="#fff"/></g><path d="M50 66q10 7 20 0" fill="none" stroke="#7ff0ff" stroke-width="3.5" stroke-linecap="round"/><circle cx="36" cy="68" r="4" fill="#ff6f91" opacity=".7"/><circle cx="84" cy="68" r="4" fill="#ff6f91" opacity=".7"/><rect x="38" y="92" width="44" height="18" rx="9" fill="#3d3d4d" stroke="#2a2118" stroke-width="3"/><circle cx="50" cy="101" r="4" fill="#9aa3ad"/><circle cx="70" cy="101" r="4" fill="#9aa3ad"/>';
 $('mascot').innerHTML=FACE;$('gface').innerHTML=FACE;
 
-const key=(ci,li)=>(ci+1)+'-'+(li+1);
+const key=(ci,li)=>CH[ci].id+'-'+(li+1);
 function show(id){['home','chapter','game','editor','parent'].forEach(s=>$(s).classList.toggle('hidden',s!==id));closePicker()}
 function chSolved(ci){return CH[ci].L.filter((_,li)=>S.stars[key(ci,li)]).length}
 function chStars(ci){return CH[ci].L.reduce((a,_,li)=>a+(S.stars[key(ci,li)]||0),0)}
-function chapterUnlocked(ci){return S.all||ci===0||chSolved(ci-1)>=Math.ceil(CH[ci-1].L.length/2)}
+function chapterUnlocked(ci){return S.all||ci===0||chSolved(ci)>0||chSolved(ci-1)>=Math.ceil(CH[ci-1].L.length/2)}
 function levelUnlocked(ci,li){return chapterUnlocked(ci)&&(S.all||li===0||!!S.stars[key(ci,li-1)])}
 function voiceBtns(){const t=S.voice?'🔊':'🔇';['hVoice','gVoice'].forEach(id=>{$(id).textContent=t;$(id).classList.toggle('off',!S.voice)});$('pVoice').textContent=S.voice?'🔊 Ses ve konuşma: açık':'🔇 Ses ve konuşma: kapalı';$('pAll').textContent=S.all?'🔓 Tüm bölümler açık':'🔒 Bölümler sırayla açılır'}
 function toggleVoice(){S.voice=!S.voice;save();voiceBtns();if(!S.voice)hush();else talk('Ses açık.')}
@@ -496,31 +549,34 @@ let UID=0;
 function withIds(list){list.forEach(n=>{n.id='b'+(++UID);if(n.body)withIds(n.body)});return list}
 const G={lv:null,M:null,prog:{main:[],f1:[]},cur:{list:'main',i:0},sel:null,run:null,speed:1,busy:false,rot:0,timer:0};
 
-function startLevel(lv){hush();G.lv=lv;G.M=parseMap(lv.m);
- G.prog={main:withIds(parseProg(lv.st||'')),f1:[]};G.cur={list:'main',i:G.prog.main.length};G.sel=null;
- G.hasF1=lv.p.includes('P');
- $('gtitle').textContent=lv.sandbox?'Atölye · Benim bölümüm':`${lv.key} · ${CH[lv.ci].t} · ${lv.n}`;
+function startLevel(lv){hush();G.lv=lv;G.M=parseMap(lv.m);G.M.fo=!!lv.fo;G.ro=!!lv.pr;G.guess=null;G.tries=0;
+ G.prog={main:withIds(parseProg(lv.pr?lv.s:(lv.st||''))),f1:withIds(parseProg(lv.pr?(lv.f||''):''))};G.cur={list:'main',i:G.prog.main.length};G.sel=null;
+ G.hasF1=lv.p.includes('P')||(lv.pr&&!!lv.f);
+ $('game').classList.toggle('pred',!!lv.pr);$('game').classList.remove('tried');
+ $('gtitle').textContent=lv.sandbox?'Atölye · Benim bölümüm':`${lv.lab} · ${CH[lv.ci].t} · ${lv.n}`;
  $('bClear').textContent=lv.st?'↺ İlk hali':'🗑 Temizle';
  show('game');renderBoard();renderPalette();renderProg();
  const intro=()=>{msg(lv.h||'Pırıl hazır! Programını yaz ve Çalıştır.');talk(lv.h||'')};
- if(!lv.sandbox&&!S.seen[lv.ci]){conceptModal(lv.ci,intro)}else intro()}
+ if(!lv.sandbox&&!S.seen['c'+CH[lv.ci].id]){conceptModal(lv.ci,intro)}else intro()}
 function msg(t,kind){$('gmsg').textContent=t;const b=$('gbubble');b.classList.toggle('warn',kind==='warn');b.classList.toggle('good',kind==='good')}
 
 function conceptModal(ci,done){const c=CH[ci];
  let ex='';
  if(c.ex){ex=`<div class="ex">${miniProg(parseProg(c.ex))}${c.exEq?`<span style="font-size:28px">=</span>${miniProg(parseProg(c.exEq))}`:''}</div>`}
  modal(`<div style="font-size:16px;font-weight:800;opacity:.6">YENİ KAVRAM</div><h2 style="color:${c.c}">${ci+1}. ${c.t}</h2>${ex}<div class="txt">${c.intro}</div><div class="row"><button class="btn b-go" data-act="ok">Anladım! 👍</button></div>`,
-  {ok:()=>{S.seen[ci]=1;save();closeModal();done&&done()}});
+  {ok:()=>{S.seen['c'+c.id]=1;save();closeModal();done&&done()}});
  talk(c.t+'. '+c.intro.replace(/<[^>]+>/g,' '))}
 function miniProg(list){return list.map(n=>blkHTML(Object.assign(n,{id:''}),true)).join('')}
 
 /* tahta */
 function renderBoard(){const M=G.M,b=$('board');b.style.setProperty('--c',M.w);b.style.setProperty('--r',M.h);
  let h='';for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++){const ch=M.t[y][x];
-  const cls=ch==='t'||ch==='#'?' t':ch==='o'?' lamp':ch==='*'?' star':ch==='F'?' flag':'';
-  h+=`<div class="cell${(x+y)%2?' alt':''}${cls}" id="c${x}_${y}">${ART[ch]||''}</div>`}
+  const cls=ch==='t'||ch==='#'?' t':ch==='o'?' lamp':ch==='*'?' star':ch==='F'?' flag':'rgbP'.includes(ch)?' c'+ch:'';
+  h+=`<div class="cell${(x+y)%2?' alt':''}${cls}" id="c${x}_${y}" data-x="${x}" data-y="${y}">${ART[ch]||''}</div>`}
  h+=`<div class="robot" id="robot"><div class="rr" id="rr"><div class="rb">${ART.robot}</div></div></div>`;
- b.innerHTML=h;resetBoard()}
+ b.innerHTML=h;
+ if(G.lv.pr)b.querySelectorAll('.cell').forEach(c=>c.onclick=()=>guessCell(+c.dataset.x,+c.dataset.y));
+ resetBoard()}
 function resetBoard(){clearTimeout(G.timer);G.run=null;setBusy(false);const M=G.M,r=M.robot;
  $('board').querySelectorAll('.got,.lit').forEach(e=>e.classList.remove('got','lit'));
  $('board').querySelectorAll('.sensor,.pop').forEach(e=>e.remove());
@@ -531,9 +587,10 @@ function placeRobot(x,y,instant){const r=$('robot');if(instant){r.style.transiti
  r.style.transform=`translate(${x*100}%,${y*100}%)`;if(instant){r.offsetWidth;r.style.transition='';r.querySelector('.rr').style.transition=''}}
 function renderHud(){const M=G.M;let stars=0,lamps=0;for(const k in M.tg)M.tg[k]==='*'?stars++:lamps++;
  const got=G.got||new Set();let gs=0,gl=0;got.forEach(k=>M.tg[k]==='*'?gs++:gl++);
- let h='';if(stars)h+=`<span class="${gs===stars?'done':''}">${ART['*']} ${gs}/${stars}</span>`;
+ if(M.fo){stars=0}let h='';if(G.lv.pr)h+=`<span>🔮 Tahmin: ${G.tries?G.tries+'. deneme':'ilk deneme'}</span>`;if(stars)h+=`<span class="${gs===stars?'done':''}">${ART['*']} ${gs}/${stars}</span>`;
  if(lamps)h+=`<span class="${gl===lamps?'done':''}">${ART.o.replace('fill="#d6cfc2"','fill="#ffd54a"')} ${gl}/${lamps}</span>`;
  if(M.flag)h+=`<span>${ART.F} bayrağa git</span>`;
+ if(M.park)h+=`<span>${ART.P} DUR karesinde bitir</span>`;
  if(G.lv.p.includes('+'))h+=`<span style="background:var(--bC)">Sayaç: <b id="kval">${G.k||0}</b></span>`;
  $('hud').innerHTML=h}
 function pop(x,y,t){const M=G.M,e=document.createElement('div');e.className='pop';e.textContent=t;e.style.left=((x+.5)*100/M.w)+'%';e.style.top=(y*100/M.h)+'%';$('board').appendChild(e);setTimeout(()=>e.remove(),950)}
@@ -579,7 +636,7 @@ $('bDel').onclick=()=>{if(G.sel){delNode(G.sel);return}const L=getList(G.cur.lis
 $('bClear').onclick=()=>{const lv=G.lv;G.prog={main:withIds(parseProg(lv.st||'')),f1:[]};G.cur={list:'main',i:G.prog.main.length};G.sel=null;edited();renderProg()};
 
 const CARET='<i class="caret"></i>';
-function listHTML(list,k){const act=G.cur.list===k;let h=`<div class="list${act?' active':''}" data-list="${k}">`;
+function listHTML(list,k){const act=G.cur.list===k&&!G.ro;let h=`<div class="list${act?' active':''}" data-list="${k}">`;
  list.forEach((n,i)=>{if(act&&G.cur.i===i)h+=CARET;h+=blkHTML(n)});
  if(act&&G.cur.i===list.length)h+=CARET;
  if(!list.length&&!act)h+=`<span class="ph">${k==='main'||k==='f1'?'Buraya blok ekle':'boş'}</span>`;
@@ -588,20 +645,41 @@ function blkHTML(n,mini){const c=codeOf(n),b=BK[c],st=(!mini&&G.sel===n.id?' sel
  if(!n.body){const lab=c==='P'?'':c==='+'?'Sayaç':b.lab;return `<div class="blk ${b.cls}${st}"${ida}>${I[c]}${lab?`<span>${lab}</span>`:''}</div>`}
  let head=`${I[c]}<span>${b.lab}</span>`;
  if(n.t==='rep')head+=`<button class="chip"${mini?'':` data-chip="${n.id}"`}>${n.n==='c'?'sayaç':n.n} kez</button>`;
+ if(c==='E')head+=`<button class="chip"${mini?'':` data-chip="${n.id}"`}>= ${n.n} ise</button>`;
  const body=mini?`<div class="list">${n.body.map(x=>blkHTML(x,true)).join('')}</div>`:listHTML(n.body,n.id);
  return `<div class="blk cont ${b.cls}${st}"${ida}><div class="head">${head}</div>${body}</div>`}
-function renderProg(){fixCursor();const lv=G.lv;
- const strip=(k,title,list,lim)=>{const n=countBlocks(list);return `<div class="strip ${k}"><div class="shead"><span>${title}</span><span class="cnt${n>=lim?' full':''}">${n} / ${lim} blok</span></div>${listHTML(list,k)}</div>`};
+const CT={c:'önüBoş()',w:'önüKapalı()',s:'eşyaVar()',g:'zemin == <span class="kO">yeşil</span>',b:'zemin == <span class="kO">mavi</span>',nr:'zemin != <span class="kO">kırmızı</span>'};
+function textLines(list,d,out){const K=(w,c)=>`<span class="k${c}">${w}</span>`,N=v=>`<span class="num">${v}</span>`;
+ for(let i=0;i<list.length;){const n=list[i];
+  if(n.t==='F'){let j=i;while(j<list.length&&list[j].t==='F')j++;out.push({ids:list.slice(i,j).map(x=>x.id),d,h:K('ileri','F')+'('+N(j-i)+')'});i=j;continue}
+  i++;const T={L:K('solaDön','T')+'()',R:K('sağaDön','T')+'()',A:K('alVeyaYak','A')+'()',P:K('F1','P')+'()','+':K('sayaç','C')+' = '+K('sayaç','C')+' + '+N(1)};
+  if(T[n.t]){out.push({ids:[n.id],d,h:T[n.t]});continue}
+  let head;
+  if(n.t==='rep')head=K('tekrarla','N')+' '+(n.n==='c'?K('sayaç','C'):N(n.n))+' kez';
+  else if(n.t==='if')head=K('eğer','I')+' '+(n.c==='k'?K('sayaç','C')+' == '+N(n.n):CT[n.c]);
+  else head=K('iken','W')+' '+CT[n.c];
+  out.push({ids:[n.id],d,h:head+' {'});textLines(n.body,d+1,out);
+  if(!n.body.length)out.push({ids:[],d:d+1,h:'<span class="cm">// boş</span>'});
+  out.push({ids:[],d,h:'}'})}
+ return out}
+function textHTML(list,fn){let L=textLines(list,fn?1:0,[]);
+ if(!L.length)L=[{ids:[],d:fn?1:0,h:'<span class="cm">// buraya blok ekle</span>'}];
+ if(fn)L=[{ids:[],d:0,h:'<span class="kP">fonksiyon</span> <span class="kP">F1</span>() {'},...L,{ids:[],d:0,h:'}'}];
+ return '<div class="ctext">'+L.map((l,i)=>`<div class="ln"${l.ids.length?` data-ids="${l.ids.join(' ')}"`:''}><span class="no">${i+1}</span><span>${'  '.repeat(l.d)}${l.h}</span></div>`).join('')+'</div>'}
+$('bText').onclick=()=>{S.tv=!S.tv;save();renderProg();if(S.tv){msg('Bu, programının yazılı hâli. Gerçek programcılar kodu böyle yazar!');talk('Bu, programının yazılı hâli. Gerçek programcılar kodu böyle yazar.')}};
+function renderProg(){fixCursor();const lv=G.lv;$('bText').innerHTML=S.tv?'🧩 Blok':'&lt;/&gt; Kod';
+ const strip=(k,title,list,lim)=>{const n=countBlocks(list);const cnt=lv.pr?'<span class="cnt">sadece oku</span>':`<span class="cnt${n>=lim?' full':''}">${n} / ${lim} blok</span>`;
+  return `<div class="strip ${k}"><div class="shead"><span>${title}</span>${cnt}</div>${S.tv?textHTML(list,k==='f1'):listHTML(list,k)}</div>`};
  let h=strip('main','Program',G.prog.main,lv.max);
  if(G.hasF1)h+=strip('f1','<span class="tx" style="background:var(--bP);color:#fff;border-radius:8px;padding:0 8px">F1</span> fonksiyonu',G.prog.f1,lv.fmax);
  $('strips').innerHTML=h;
  if(D&&D.drag&&D.id){const e=$('strips').querySelector(`[data-id="${D.id}"]`);if(e)e.classList.add('dragging')}
  const n=countBlocks(G.prog.main)+countBlocks(G.prog.f1);
- $('info').innerHTML=lv.sandbox?`${n} blok`:`${n} blok · ⭐⭐⭐ için en fazla ${lv.par}`}
+ $('info').innerHTML=lv.pr?'İlk denemede bilirsen ⭐⭐⭐':lv.sandbox?`${n} blok`:`${n} blok · ⭐⭐⭐ için en fazla ${lv.par}`}
 
 /* dokunma ve sürükleme */
 let D=null;
-document.addEventListener('pointerdown',e=>{if(G.busy||$('game').classList.contains('hidden'))return;
+document.addEventListener('pointerdown',e=>{if(G.busy||G.ro||$('game').classList.contains('hidden'))return;
  if(e.target.closest('.chip'))return;
  const pal=e.target.closest('#palette .pal');const inS=e.target.closest('#strips');if(!pal&&!inS)return;
  const blk=pal||e.target.closest('#strips .blk[data-id]');
@@ -647,11 +725,11 @@ function tap(d){if(d.pal){insert(d.code,G.cur);return}
  renderProg()}
 
 /* sayı seçici */
-document.addEventListener('click',e=>{const c=e.target.closest('.chip[data-chip]');if(c&&!G.busy){openPicker(c);return}
+document.addEventListener('click',e=>{const c=e.target.closest('.chip[data-chip]');if(c&&!G.busy&&!G.ro){openPicker(c);return}
  if(!e.target.closest('#picker'))closePicker()});
 function openPicker(chip){const f=findNode(chip.dataset.chip);if(!f)return;const p=$('picker');
- let h='';for(let n=2;n<=9;n++)h+=`<button data-v="${n}" class="${f.node.n===n?'on':''}">${n}</button>`;
- if(G.lv.p.includes('+'))h+=`<button data-v="c" class="wide${f.node.n==='c'?' on':''}">sayaç kez</button>`;
+ const isE=f.node.t==='if';let h='';for(let n=isE?1:2;n<=9;n++)h+=`<button data-v="${n}" class="${f.node.n===n?'on':''}">${n}</button>`;
+ if(!isE&&G.lv.p.includes('+'))h+=`<button data-v="c" class="wide${f.node.n==='c'?' on':''}">sayaç kez</button>`;
  p.innerHTML=h;p.classList.remove('hidden');const r=chip.getBoundingClientRect(),pw=p.offsetWidth,ph=p.offsetHeight;
  p.style.left=Math.max(8,Math.min(innerWidth-pw-8,r.left))+'px';p.style.top=(r.bottom+ph+8<innerHeight?r.bottom+6:Math.max(8,r.top-ph-6))+'px';
  p.querySelectorAll('button').forEach(b=>b.onclick=ev=>{ev.stopPropagation();f.node.n=b.dataset.v==='c'?'c':+b.dataset.v;closePicker();edited();renderProg()})}
@@ -659,12 +737,14 @@ function closePicker(){$('picker').classList.add('hidden')}
 
 /* çalıştırma */
 const ACT=new Set(['move','turnL','turnR','pick','light','noop','bump','count','yes','no']);
-function setBusy(b){G.busy=b;$('game').classList.toggle('busy',b);$('bRun').textContent=b?'⏸ Dur':'▶ Çalıştır'}
+function setBusy(b){G.busy=b;$('game').classList.toggle('busy',b);$('bRun').textContent=b?'⏸ Dur':G.ro?'✔ Tahmin et':'▶ Çalıştır'}
 function prepRun(){if(!countBlocks(G.prog.main)){msg('Önce programa blok ekle! Yukarıdaki bloklara dokun.','warn');talk('Önce programa blok ekle.');return false}
  if(G.run&&G.run.over)resetBoard();
  if(!G.run){resetBoard();G.got=new Set();const r=simulate(G.M,G.prog.main,G.prog.f1);G.run=Object.assign(r,{i:0,over:false});G.sel=null;renderProg();msg('Pırıl çalışıyor...')}
  return true}
 $('bRun').onclick=()=>{hush();closePicker();if(G.busy){clearTimeout(G.timer);setBusy(false);msg('Durdu. Devam için Çalıştır ya da Adım.');return}
+ if(G.ro&&!G.guess){msg('Önce tahtada Pırıl\'ın duracağını düşündüğün kareye dokun!','warn');talk('Önce tahtada bir kareye dokun.');return}
+ if(G.ro&&G.run&&G.run.over)resetBoard();
  if(!prepRun())return;setBusy(true);tick()};
 $('bStep').onclick=()=>{hush();closePicker();if(G.busy){clearTimeout(G.timer);setBusy(false)}if(!prepRun())return;
  const r=G.run;while(r.i<r.ev.length){const e=r.ev[r.i++];apply(e);if(ACT.has(e.type))break}
@@ -673,7 +753,7 @@ $('bStep').onclick=()=>{hush();closePicker();if(G.busy){clearTimeout(G.timer);se
 $('bReset').onclick=()=>{hush();resetBoard();msg('Pırıl başa döndü. Programın duruyor.')};
 $('bSpeed').onclick=()=>{G.speed=G.speed===1?2.2:1;$('bSpeed').textContent=G.speed===1?'🐢':'🐇';$('board').style.setProperty('--sp',G.speed);toast(G.speed===1?'Yavaş':'Hızlı')};
 function tick(){const r=G.run;if(!r)return;if(r.i>=r.ev.length){finish();return}const e=r.ev[r.i++];const dt=apply(e);G.timer=setTimeout(tick,dt/G.speed)}
-function mark(id,cls){document.querySelectorAll('#strips .run').forEach(x=>x.classList.remove('run'));if(!id)return;const el=$('strips').querySelector(`[data-id="${id}"]`);if(el){el.classList.add(cls);if(cls==='run'||cls==='err')el.scrollIntoView({block:'nearest'})}}
+function mark(id,cls){document.querySelectorAll('#strips .run').forEach(x=>x.classList.remove('run'));if(!id)return;const el=$('strips').querySelector(`[data-id="${id}"]`)||$('strips').querySelector(`[data-ids~="${id}"]`);if(el){el.classList.add(cls);if(cls==='run'||cls==='err')el.scrollIntoView({block:'nearest'})}}
 function apply(e){const R=$('robot');R.classList.remove('noop','bump');if(e.type!=='win')mark(e.id,'run');
  switch(e.type){
   case 'move':placeRobot(e.x,e.y);beep(440,.05,'triangle',.05);return 420;
@@ -689,6 +769,7 @@ function apply(e){const R=$('robot');R.classList.remove('noop','bump');if(e.type
   case 'win':return 0}
  return 200}
 function finish(){const r=G.run;if(!r||r.over)return;r.over=true;setBusy(false);
+ if(G.lv.pr){judge(r);return}
  if(r.status==='win'){win();return}
  if(r.status==='bump'){const t='Bonk! Pırıl\'ın önü kapalı. Kırmızı bloğa bak ve programı düzelt.';msg(t,'warn');talk('Bonk! Pırılın önü kapalı. Kırmızı bloğa bak.');return}
  mark(null);
@@ -696,6 +777,7 @@ function finish(){const r=G.run;if(!r||r.over)return;r.over=true;setBusy(false);
  const left=r.total-r.done;let t;
  if(left>0){const M=G.M;let s=0,l=0;for(const k in M.tg)if(!G.got.has(k))M.tg[k]==='*'?s++:l++;
   t=`Program bitti ama ${[s?s+' yıldız':'',l?l+' lamba':''].filter(Boolean).join(' ve ')} kaldı. Biraz daha ekle!`}
+ else if(r.needPark)t='Program bitti ama Pırıl kırmızı DUR karesinde durmadı. Tam orada durmalı!';
  else t='Neredeyse! Pırıl bayrağa ulaşamadı. Biraz daha ilerle.';
  msg(t,'warn');talk(t)}
 function win(){const lv=G.lv,n=countBlocks(G.prog.main)+countBlocks(G.prog.f1);$('robot').classList.add('win');mark(null);chime();confetti();
@@ -708,32 +790,47 @@ function win(){const lv=G.lv,n=countBlocks(G.prog.main)+countBlocks(G.prog.f1);$
  msg(`${praise} Yavuz Selim! ${st} yıldız.`,'good');talk(`${praise} Yavuz Selim! ${st} yıldız kazandın.`+(st<3?` ${lv.par} blokla üç yıldız alabilirsin.`:''));
  modal(`<h2>${praise}! 🎉</h2><div class="big">${'⭐'.repeat(st)}<span style="opacity:.25">${'⭐'.repeat(3-st)}</span></div>${tip}<div class="row"><button class="btn b-card" data-act="again">↺ Tekrar dene</button>${nx?'<button class="btn b-go" data-act="next">Sonraki görev ▶</button>':'<button class="btn b-go" data-act="home">🏠 Ana ekran</button>'}</div>`,
   {again:()=>{closeModal();resetBoard()},next:()=>{closeModal();nx.ci!==lv.ci?openChapterOrStart(nx):startLevel(nx)},home:()=>{closeModal();goHome()}})}
+function guessCell(x,y){if(G.busy||!G.lv.pr)return;if(G.run)resetBoard();G.guess={x,y};
+ $('board').querySelectorAll('.guess').forEach(e=>e.classList.remove('guess','bad','good'));$('c'+x+'_'+y).classList.add('guess');
+ beep(600,.06,'triangle',.06);msg('Tahminin bu kare. Şimdi "Tahmin et" düğmesine bas!')}
+function judge(r){const lv=G.lv,g=G.guess,cell=g&&$('c'+g.x+'_'+g.y);
+ if(!g){msg('Pırıl burada durdu. Şimdi bir kareye dokunup tahminini yap!');return}
+ G.tries++;renderHud();
+ const ok=g&&r.status==='end'&&r.x===g.x&&r.y===g.y;
+ if(!ok){if(cell)cell.classList.add('guess','bad');$('game').classList.add('tried');
+  const t='Pırıl başka bir karede durdu! Adım düğmesiyle programı satır satır izle, sonra yeni bir kareye dokunup tekrar dene.';msg(t,'warn');talk('Pırıl başka bir karede durdu. Adım adım izleyip tekrar dene.');G.guess=null;return}
+ if(cell)cell.classList.add('guess','good');$('robot').classList.add('win');chime();confetti();
+ const st=G.tries===1?3:G.tries===2?2:1;const prev=S.stars[lv.key]||0;if(st>prev){S.stars[lv.key]=st;save()}
+ const nx=nextLevel(lv);msg(`Doğru tahmin, Yavuz Selim! ${st} yıldız.`,'good');talk(`Doğru tahmin Yavuz Selim! ${st} yıldız kazandın.`);
+ modal(`<h2>Doğru tahmin! 🔮</h2><div class="big">${'⭐'.repeat(st)}<span style="opacity:.25">${'⭐'.repeat(3-st)}</span></div><p>${G.tries===1?'İlk denemede bildin. Kodu harika okuyorsun!':G.tries+'. denemede bildin. Kod okumak pratikle kolaylaşır!'}</p><div class="row"><button class="btn b-card" data-act="again">↺ Tekrar</button>${nx?'<button class="btn b-go" data-act="next">Sonraki görev ▶</button>':'<button class="btn b-go" data-act="home">🏠 Ana ekran</button>'}</div>`,
+  {again:()=>{closeModal();startLevel(lv)},next:()=>{closeModal();startLevel(nx)},home:()=>{closeModal();goHome()}})}
 function nextLevel(lv){const i=LV.indexOf(lv)+1;if(i>=LV.length)return null;const n=LV[i];return levelUnlocked(n.ci,n.li)?n:null}
 function openChapterOrStart(n){startLevel(n)}
 function confetti(){const cols=['#ffd54a','#2fae5b','#e8453c','#2f7be8','#ff8a3d','#c06bff'];for(let i=0;i<40;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%cols.length];c.style.animationDuration=(1.6+Math.random()*1.6)+'s';c.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3800)}}
 
 $('gBack').onclick=()=>{hush();clearTimeout(G.timer);setBusy(false);if(G.lv&&G.lv.sandbox)openEditor();else openChapter(G.lv?G.lv.ci:0)};
-$('gHint').onclick=()=>{const lv=G.lv;let t=lv.h||'';if(!lv.sandbox)t+=` En iyi çözüm ${lv.par} blok.`;msg(t);talk(t)};
+$('gHint').onclick=()=>{const lv=G.lv;let t=lv.h||'';if(!lv.sandbox&&!lv.pr)t+=` En iyi çözüm ${lv.par} blok.`;msg(t);talk(t)};
 
 /* modal */
 function modal(html,acts){$('mcard').innerHTML=html;$('modal').classList.remove('hidden');$('mcard').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>acts[b.dataset.act]())}
 function closeModal(){$('modal').classList.add('hidden')}
 
 /* ---- atölye (tasarım) ---- */
-const ETOOLS=[['.','Zemin'],['t','Ağaç'],['#','Kaya'],['*','Yıldız'],['o','Lamba'],['F','Bayrak'],['R','Robot']];
+const ETOOLS=[['.','Zemin'],['t','Ağaç'],['#','Kaya'],['*','Yıldız'],['o','Lamba'],['F','Bayrak'],['g','Yeşil'],['b','Mavi'],['r','Kırmızı'],['P','DUR'],['R','Robot']];
+const ESW={g:'#35b45a',b:'#4a8ff0',r:'#ef6f64'};
 let etool='t';
 function sandRows(){if(!S.sand)S.sand=['tttttt','.*...F','.tt.tt','.t..o.','.t.t..','^.....'];return S.sand}
 function openEditor(){hush();show('editor');renderEditor();talk('Kendi bölümünü tasarla! Bir araç seç ve karelere dokun.')}
 function renderEditor(){const rows=sandRows(),M=parseMap(rows),b=$('eboard');b.style.setProperty('--c',M.w);b.style.setProperty('--r',M.h);
  let h='';for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++){const ch=rows[y][x];const isR='^>v<'.includes(ch);const c2=isR?'.':ch;
-  h+=`<div class="cell${(x+y)%2?' alt':''}${c2==='t'||c2==='#'?' t':''}" data-x="${x}" data-y="${y}">${isR?`<svg viewBox="0 0 100 100" style="transform:rotate(${'^>v<'.indexOf(ch)*90}deg)">${ART.robot.replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`:(ART[c2]||'')}</div>`}
+  h+=`<div class="cell${(x+y)%2?' alt':''}${c2==='t'||c2==='#'?' t':''}${'rgbP'.includes(c2)?' c'+c2:''}" data-x="${x}" data-y="${y}">${isR?`<svg viewBox="0 0 100 100" style="transform:rotate(${'^>v<'.indexOf(ch)*90}deg)">${ART.robot.replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`:(ART[c2]||'')}</div>`}
  b.innerHTML=h;
  b.querySelectorAll('.cell').forEach(c=>c.onclick=()=>editCell(+c.dataset.x,+c.dataset.y));
- $('etools').innerHTML=ETOOLS.map(([k,l])=>`<button class="etool${etool===k?' on':''}" data-k="${k}">${k==='R'?ART.robot:k==='.'?'<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="6" fill="#e7f3cf" stroke="#9cb87a" stroke-width="2"/></svg>':ART[k]}<span>${l}</span></button>`).join('');
+ $('etools').innerHTML=ETOOLS.map(([k,l])=>`<button class="etool${etool===k?' on':''}" data-k="${k}">${k==='R'?ART.robot:k==='.'||ESW[k]?`<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="6" fill="${ESW[k]||'#e7f3cf'}" stroke="#9cb87a" stroke-width="2"/></svg>`:ART[k]}<span>${l}</span></button>`).join('');
  $('etools').querySelectorAll('.etool').forEach(b=>b.onclick=()=>{etool=b.dataset.k;renderEditor()})}
 function editCell(x,y){const rows=sandRows().map(r=>r.split(''));const cur=rows[y][x];
  if(etool==='R'){if('^>v<'.includes(cur))rows[y][x]='^>v<'['^>v<'.indexOf(cur)+1&3];else{rows.forEach(r=>r.forEach((c,i)=>{if('^>v<'.includes(c))r[i]='.'}));rows[y][x]='^'}}
- else{if(etool==='F')rows.forEach(r=>r.forEach((c,i)=>{if(c==='F')r[i]='.'}));rows[y][x]=cur===etool&&etool!=='.'?'.':etool}
+ else{if(etool==='F'||etool==='P')rows.forEach(r=>r.forEach((c,i)=>{if(c===etool)r[i]='.'}));rows[y][x]=cur===etool&&etool!=='.'?'.':etool}
  S.sand=rows.map(r=>r.join(''));save();beep(600,.05,'triangle',.05);renderEditor()}
 $('eSize').onclick=()=>{const rows=sandRows();const sizes=[[5,5],[6,6],[7,7],[8,6]];let i=sizes.findIndex(s=>s[0]===rows[0].length&&s[1]===rows.length);const [w,h]=sizes[(i+1)%sizes.length];
  const nr=[];for(let y=0;y<h;y++){let r='';for(let x=0;x<w;x++)r+=(rows[y]&&rows[y][x])||'.';nr.push(r)}
@@ -742,19 +839,22 @@ $('eClear').onclick=()=>{const rows=sandRows();const w=rows[0].length,h=rows.len
 $('eBack').onclick=goHome;
 $('ePlay').onclick=()=>{const rows=sandRows(),M=parseMap(rows);
  if(!M.robot){toast('Önce Pırıl\'ı tahtaya koy!');return}
- if(!M.flag&&!Object.keys(M.tg).length){toast('Bir bayrak, yıldız ya da lamba ekle!');return}
- startLevel({sandbox:true,key:'sandbox',n:'Benim bölümüm',m:rows.slice(),p:'FLRAnPijkW+',max:40,fmax:15,par:0,h:'Kendi bölümünü programla. Bütün bloklar açık!'})};
+ if(!M.flag&&!M.park&&!Object.keys(M.tg).length){toast('Bir bayrak, DUR karesi, yıldız ya da lamba ekle!');return}
+ startLevel({sandbox:true,key:'sandbox',n:'Benim bölümüm',m:rows.slice(),p:'FLRAnPijkWUYM+E',max:40,fmax:15,par:0,h:'Kendi bölümünü programla. Bütün bloklar açık!'})};
 
 /* ---- ebeveyn ---- */
 function openParent(){hush();
  $('ptxt').innerHTML=`<p>Bu oyun, Yavuz Selim'in ekran başında <b>kendi kendine</b> kodlamaya başlaması için hazırlandı. Okuma yükü az, bloklar büyük; her görevde küçük robot Pırıl'ı bir program yazarak hedefe götürüyor.</p>
  <h3>Öğrettiği kavramlar</h3><ul>
- <li><b>1. Sıralama:</b> Bilgisayar komutları yazıldığı sırayla, tek tek yapar.</li>
- <li><b>2. Hata ayıklama:</b> Hazır ama bozuk programı çalıştırıp hatayı bulma ve düzeltme. Hata bir ceza değil, işin doğal parçası.</li>
- <li><b>3. Döngüler:</b> "Tekrarla" ile aynı işi kısa yazma; döngü içinde döngü.</li>
- <li><b>4. Fonksiyonlar:</b> F1 şeridine bir kere yazılan alt program, istenen yerde yeniden kullanılır. Büyük problemi parçalara bölmeyi öğretir.</li>
- <li><b>5. Koşullar ve sensörler:</b> "Eğer önü boşsa / kapalıysa / üstünde eşya varsa" ve "önü boşken tekrarla" ile robot ortama bakıp karar verir.</li>
- <li><b>6. Değişkenler:</b> Sayaç kutusunu her turda büyüterek giderek uzayan desenler (sarmal, merdiven) çizer.</li></ul>
+ <li><b>Sıralama:</b> Bilgisayar komutları yazıldığı sırayla, tek tek yapar.</li>
+ <li><b>Hata ayıklama:</b> Hazır ama bozuk programı çalıştırıp hatayı bulma ve düzeltme. Hata bir ceza değil, işin doğal parçası.</li>
+ <li><b>Döngüler:</b> "Tekrarla" ile aynı işi kısa yazma; döngü içinde döngü.</li>
+ <li><b>Fonksiyonlar:</b> F1 şeridine bir kere yazılan alt program, istenen yerde yeniden kullanılır. Büyük problemi parçalara bölmeyi öğretir.</li>
+ <li><b>Koşullar ve sensörler:</b> "Eğer önü boşsa / kapalıysa / üstünde eşya varsa" ve "önü boşken tekrarla" ile robot ortama bakıp karar verir.</li>
+ <li><b>Tahmin et:</b> Hazır bir programı okuyup robotun nerede duracağını tahmin eder. Kod okuma, hata ayıklamanın temelidir.</li>
+ <li><b>Renkli zeminler (olaylar):</b> Robotun renk sensörü vardır: "kırmızıya gelince dur", "yeşilde sola dön". Robot olaylara tepki verir.</li>
+ <li><b>Değişkenler:</b> Sayaç kutusunu her turda büyüterek giderek uzayan desenler (sarmal, merdiven) çizer. "Eğer sayaç = 3 ise" ile topladıklarını sayıp karar verir.</li></ul>
+ <p><b>&lt;/&gt; Kod</b> düğmesi, aynı programı blok yerine yazılı kod olarak gösterir (<code>ileri(3)</code>, <code>tekrarla 4 kez { ... }</code>). Böylece gerçek kodun neye benzediğini görür.</p>
  <p>Yıldızlar daha az blokla çözmeyi ödüllendirir: bu, verimli ve genellenebilir çözüm aramayı (algoritmik düşünme) teşvik eder. Her bölümün başında çocuğa kısa bir kavram kartı çıkar.</p>
  <h3>Okuldaki robotik setlerle bağlantısı</h3>
  <p>mBot (mBlock), LEGO Education SPIKE / WeDo ve benzeri okul robotik setleri de tam olarak bu blok mantığıyla programlanır: hareket komutları, tekrar döngüleri, "eğer sensör... ise" koşulları ve değişkenler. Burada öğrendikleri, ileride gerçek bir robotu programlarken doğrudan işine yarar. Ayrıca adım adım düşünme ve örüntü bulma, BİLSEM'deki mantık sorularına da destek olur.</p>

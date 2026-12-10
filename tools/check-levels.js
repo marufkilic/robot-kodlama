@@ -12,9 +12,9 @@ function codes(list, out = new Set()) { for (const n of list) { out.add(codeOf(n
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 // En kısa düz komut dizisi (F/L/R/A) — BFS
 function shortestFlat(M) {
-  const keys = Object.keys(M.tg), K = keys.length;
+  const keys = M.fo ? [] : Object.keys(M.tg), K = keys.length;
   const blocked = (x, y) => x < 0 || y < 0 || x >= M.w || y >= M.h || M.t[y][x] === 't' || M.t[y][x] === '#';
-  const goal = (x, y, m) => m === (1 << K) - 1 && (!M.flag || (x === M.flag.x && y === M.flag.y));
+  const goal = (x, y, m) => m === (1 << K) - 1 && (!M.flag || (x === M.flag.x && y === M.flag.y)) && (!M.park || (x === M.park.x && y === M.park.y));
   const start = [M.robot.x, M.robot.y, M.robot.d, 0];
   const seen = new Set([start.join()]); let q = [start], dist = 0;
   while (q.length) {
@@ -35,8 +35,16 @@ function shortestFlat(M) {
 let fail = 0;
 for (const l of LV) {
   const errs = [];
-  const M = parseMap(l.m);
+  const M = parseMap(l.m); M.fo = !!l.fo;
   if (!M.robot) errs.push('robot yok');
+  if (l.pr) {
+    const r = simulate(M, parseProg(l.s), parseProg(l.f || ''));
+    if (r.status !== 'end') errs.push(`tahmin programı temiz bitmiyor (${r.status})`);
+    if (Object.keys(M.tg).length || M.flag) errs.push('tahmin haritasında hedef olmamalı');
+    const line = `${l.key.padEnd(4)} ${l.n.padEnd(22)} TAHMİN bitiş=(${r.x},${r.y}) başlangıç=(${M.robot.x},${M.robot.y})`;
+    if (errs.length) { fail++; console.log('✗ ' + line + '\n    ' + errs.join('\n    ')); } else console.log('✓ ' + line);
+    continue;
+  }
   if (l.m.some(r => r.length !== M.w)) errs.push('satır uzunlukları farklı');
   const main = parseProg(l.s), f1 = parseProg(l.f || '');
   const r = simulate(M, main, f1);
@@ -52,8 +60,9 @@ for (const l of LV) {
     if (countBlocks(st) > l.max) errs.push('başlangıç programı sınırı aşıyor');
   }
   const flat = shortestFlat(M);
-  if (l.ci >= 2 && flat <= l.max) errs.push(`düz dizi (${flat}) sınıra (${l.max}) sığıyor — kavram gerekmiyor`);
-  if (l.ci < 2 && flat > l.max) errs.push(`düz dizi (${flat}) sınırdan (${l.max}) uzun`);
+  const basic = ['Sıralama', 'Hata Ayıklama'].includes(CH[l.ci].t);
+  if (!basic && flat <= l.max) errs.push(`düz dizi (${flat}) sınıra (${l.max}) sığıyor — kavram gerekmiyor`);
+  if (basic && flat > l.max) errs.push(`düz dizi (${flat}) sınırdan (${l.max}) uzun`);
   const line = `${l.key.padEnd(4)} ${l.n.padEnd(22)} par=${String(l.par).padEnd(3)} max=${String(l.max).padEnd(3)} düz=${String(flat).padEnd(3)} olay=${r.ev.length}`;
   if (errs.length) { fail++; console.log('✗ ' + line + '\n    ' + errs.join('\n    ')); }
   else console.log('✓ ' + line);
