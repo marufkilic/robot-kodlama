@@ -5,8 +5,8 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const { CH, LV, parseMap, parseProg, simulate, countBlocks, codeOf, skeleton, samePrefix, halfWay } =
-  new Function(core + ';return {CH,LV,parseMap,parseProg,simulate,countBlocks,codeOf,skeleton,samePrefix,halfWay}')();
+const { CH, LV, parseMap, parseProg, simulate, countBlocks, codeOf, skeleton, samePrefix, halfWay, makeDaily } =
+  new Function(core + ';return {CH,LV,parseMap,parseProg,simulate,countBlocks,codeOf,skeleton,samePrefix,halfWay,makeDaily}')();
 
 function codes(list, out = new Set()) { for (const n of list) { out.add(codeOf(n)); if (n.body) codes(n.body, out); } return out; }
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -72,5 +72,28 @@ for (const l of LV) {
   if (errs.length) { fail++; console.log('✗ ' + line + '\n    ' + errs.join('\n    ')); }
   else console.log('✓ ' + line);
 }
+// Günün görevi: 5 yıl, her tür, iki zorluk
+let days = 0; const uniq = {};
+for (let i = 0; i < 1827; i++) for (const kind of ['sira', 'hata', 'dongu', 'tahmin']) for (const hard of [false, true]) {
+  const key = 'g-' + new Date(Date.UTC(2026, 11, 25 + i)).toISOString().slice(0, 10), l = makeDaily(key, kind, hard), e = [];
+  days++;
+  if (!l) e.push('üretilemedi');
+  else {
+    const M = parseMap(l.m), main = parseProg(l.s), r = simulate(M, main, []);
+    (uniq[kind] = uniq[kind] || new Set()).add(l.m.join('/') + l.s + l.st);
+    if (JSON.stringify(l) !== JSON.stringify(makeDaily(key, kind, hard))) e.push('aynı gün farklı bulmaca');
+    if (l.m.some(x => x.length !== M.w) || !M.robot) e.push('harita bozuk');
+    if (kind === 'tahmin') { if (r.status !== 'end' || r.x === M.robot.x && r.y === M.robot.y) e.push('tahmin bozuk'); }
+    else {
+      if (r.status !== 'win') e.push('çözüm kazanmıyor');
+      if (l.par > l.max || !hides(skeleton(main))) e.push('sınır/ipucu');
+      const flat = shortestFlat(M);
+      if (kind === 'dongu' ? flat <= l.max : flat !== l.par) e.push(`düz=${flat} par=${l.par} max=${l.max}`);
+      if (l.st && (simulate(M, parseProg(l.st), []).status === 'win' || countBlocks(parseProg(l.st)) > l.max)) e.push('hatalı program sorunlu');
+    }
+  }
+  if (e.length) { if (fail++ < 10) console.log('✗ ' + key, kind, hard, e.join(', '), l && l.s, l && l.m.join('/')); }
+}
+console.log(`\nGünün görevi: ${days} bulmaca denendi; farklı: ${Object.entries(uniq).map(([k, v]) => k + ' ' + v.size).join(', ')}`);
 console.log(`\n${LV.length} bölüm, ${fail} hata`);
 process.exit(fail ? 1 : 0);
