@@ -8,7 +8,10 @@
 <meta name="description" content="9 yaş için blok tabanlı robot kodlama oyunu: sıralama, hata ayıklama, döngüler, fonksiyonlar, koşullar ve değişkenler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
 /* Robot Atölyesi — çimenli bir atölye tahtasında küçük robot Pırıl.
    Gece mavisi zemin, krem kartlar, güneş sarısı vurgular; Baloo 2. */
@@ -190,6 +193,17 @@ p{margin:.3em 0}
 .ln .no{width:2.2em;opacity:.4;text-align:right;margin-right:12px;flex:none}
 .ln.run{background:rgba(255,213,74,.38)}.ln.err{background:rgba(232,69,60,.55)}
 .ctext .kF{color:#8ec0ff}.ctext .kT{color:#c7a6ff}.ctext .kA{color:#ffc35c}.ctext .kN{color:#ffa06a}.ctext .kP{color:#6ee59b}.ctext .kI{color:#5fe0d2}.ctext .kW{color:#ff8fc4}.ctext .kC{color:#ff8a9e}.ctext .kO{color:#aab6ff}.ctext .num{color:#ffe27a}.ctext .cm{color:#7c8699;font-style:italic}
+/* ipucu ve özet */
+#gHint.ready{background:var(--sun);animation:pulse 1.2s ease-in-out infinite}
+.bQ{background:#8d8577;border:3px dashed rgba(255,255,255,.75);min-width:58px;justify-content:center}
+.skel{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;margin:6px 0 12px}
+.skel .n{font-weight:800;align-self:center}
+.cell.mid::before{content:"½";position:absolute;inset:5%;border:4px solid #b97f00;border-radius:10px;background:rgba(255,213,74,.45);display:grid;place-items:center;font-weight:800;font-size:26px;color:#5b3f00;z-index:1}
+.note{border-left:8px solid var(--sun);background:#fffdf6;border-radius:12px;padding:8px 14px;margin:8px 0}
+#pprog details{border-top:2px solid rgba(42,33,24,.12)}
+#pprog summary{min-height:52px;padding:12px 4px;font-weight:700;cursor:pointer}
+#pprog table{width:100%;border-collapse:collapse;font-size:17px;margin-bottom:10px}
+#pprog th{text-align:left;font-size:15px;opacity:.7}#pprog td,#pprog th{padding:5px 8px 5px 4px;border-bottom:1px solid rgba(42,33,24,.1)}
 @media (max-height:520px) and (orientation:landscape){.blk{min-height:46px}.btn{min-height:50px}.gface{display:none}}
 </style>
 </head>
@@ -206,6 +220,7 @@ p{margin:.3em 0}
   </div>
   <div class="toprow">
    <button class="btn b-soft" id="toParent">👨‍👩‍👦 Ebeveyn notu</button>
+   <button class="btn b-sun hidden" id="hInstall">📲 Tablete kur</button>
    <button class="icon" id="hVoice" aria-label="Ses"></button>
   </div>
   <div class="chgrid" id="chgrid"></div>
@@ -283,8 +298,9 @@ p{margin:.3em 0}
    <button class="icon" id="pBack" aria-label="Geri">⬅</button>
    <h2>Ebeveyn notu</h2>
   </div>
-  <div class="ptxt" id="ptxt"></div>
   <div class="ptxt" id="pprog"></div>
+  <div class="ptxt" id="pinst"></div>
+  <div class="ptxt" id="ptxt"></div>
   <div class="prow">
    <button class="btn b-card" id="pVoice"></button>
    <button class="btn b-card" id="pAll"></button>
@@ -447,6 +463,19 @@ function simulate(M,main,f1,limit){limit=limit||600;
  try{exec(main);status='end';if(M.park&&goalOk()&&atPark()){status='win';ev.push({id:null,type:'win',x:s.x,y:s.y,d:s.d,k:s.k})}}catch(e){if(e!==STOP)throw e}
  return {ev,status,done:done.size,total:keys.length,needFlag:!!M.flag&&!(s.x===M.flag.x&&s.y===M.flag.y),needPark:!!M.park&&!atPark(),x:s.x,y:s.y,d:s.d}}
 
+/* ipucu yardımcıları */
+// Çözümün yarısını gösterir, kalanını '?' yapar; tekrar sayılarını hep gizler.
+function skeleton(list){let left=Math.floor(countBlocks(list)/2);
+ const walk=l=>l.map(n=>{if(left<=0)return{t:'?'};left--;const o={...n};if(n.t==='rep'||n.c==='k')o.n='?';if(n.body)o.body=walk(n.body);return o});
+ return walk(list)}
+// Programın baştan kaç bloğu çözümle aynı?
+const bare=n=>JSON.stringify(n,(k,v)=>k==='id'?undefined:v);
+function samePrefix(a,b){let i=0;while(i<a.length&&i<b.length&&bare(a[i])===bare(b[i]))i++;return i}
+// Tahmin bölümleri: toplam adım, dönüş ve yarı yoldaki kare
+function halfWay(M,main,f1){const a=simulate(M,main,f1).ev.filter(e=>/^(move|turn)/.test(e.type)),i=Math.floor(a.length/2)-1;
+ return {moves:a.filter(e=>e.type==='move').length,turns:a.filter(e=>e.type!=='move').length,at:i+1,x:a[i].x,y:a[i].y}}
+const HINT_AT=[0,2,4]; // 2. ve 3. ipucu kaç başarısız denemeden sonra açılır
+
 const LV=[];
 CH.forEach((c,ci)=>c.L.forEach((l,li)=>{l.ci=ci;l.li=li;l.key=c.id+'-'+(li+1);l.lab=(ci+1)+'-'+(li+1);l.pr=l.pr||c.pr;l.p=l.p!==undefined?l.p:c.p;l.M=parseMap(l.m);l.M.fo=!!l.fo;
  l.par=countBlocks(parseProg(l.s))+countBlocks(parseProg(l.f||''));l.fmax=l.fmax||0;LV.push(l)}));
@@ -455,9 +484,18 @@ CH.forEach((c,ci)=>c.L.forEach((l,li)=>{l.ci=ci;l.li=li;l.key=c.id+'-'+(li+1);l.
 /* ================= UI ================= */
 const $=id=>document.getElementById(id);
 const SKEY='robotAtolyesi.v1';
-function load(){const d={stars:{},seen:{},voice:true,all:false,sand:null};try{return Object.assign(d,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){return d}}
+function load(){const d={stars:{},seen:{},voice:true,all:false,sand:null,log:{}};try{return Object.assign(d,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){return d}}
 let S=load();
 function save(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}}
+
+/* deneme kaydı: n çözene kadar deneme, f başarısız deneme, h en ileri ipucu, d son oynama */
+function logOf(lv){return S.log[lv.key]||(S.log[lv.key]={n:0,f:0,h:0,d:0})}
+function progSig(){return bare([G.prog.main,G.prog.f1])}
+// Aynı programı değiştirmeden yeniden çalıştırmak yeni deneme sayılmaz.
+function logTry(ok){const lv=G.lv;if(lv.sandbox)return'';const sig=lv.pr?null:progSig();if(!ok&&sig&&sig===G.sig)return'';G.sig=sig;
+ const L=logOf(lv);if(!S.stars[lv.key])L.n++;L.d=Date.now();if(!ok)L.f++;save();
+ if(!ok&&!lv.pr&&HINT_AT.includes(L.f)){$('gHint').classList.add('ready');return' 💡 Yeni bir ipucun var!'}
+ return''}
 
 /* ses */
 let trVoice=null;
@@ -484,7 +522,7 @@ const I={
 };
 I.j=I.i;I.k=I.i;
 const SW=c=>`<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="${c}" stroke="#fff" stroke-width="2.5"/></svg>`;
-I.Y=SW('#3fbf5f');I.M=SW('#4f8ff0');I.U=SW('#e8453c');I.E='<span class="tx">=</span>';
+I.Y=SW('#3fbf5f');I.M=SW('#4f8ff0');I.U=SW('#e8453c');I.E='<span class="tx">=</span>';I['?']='';
 const BK={
  F:{lab:'İleri',cls:'bF'},L:{lab:'Sola dön',cls:'bT'},R:{lab:'Sağa dön',cls:'bT'},A:{lab:'Al / Yak',cls:'bA'},
  n:{lab:'Tekrarla',cls:'bN',make:()=>({t:'rep',n:3,body:[]})},
@@ -497,6 +535,7 @@ const BK={
  U:{lab:'Kırmızıya kadar tekrarla',cls:'bO',make:()=>({t:'while',c:'nr',body:[]})},
  Y:{lab:'Eğer zemin yeşilse',cls:'bO',make:()=>({t:'if',c:'g',body:[]})},
  M:{lab:'Eğer zemin maviyse',cls:'bO',make:()=>({t:'if',c:'b',body:[]})},
+ '?':{lab:'?',cls:'bQ'},
  E:{lab:'Eğer sayaç',cls:'bC',make:()=>({t:'if',c:'k',n:3,body:[]})}
 };
 const ART={
@@ -512,7 +551,7 @@ const FACE='<defs><linearGradient id="gb" x1="0" x2="0" y1="0" y2="1"><stop offs
 $('mascot').innerHTML=FACE;$('gface').innerHTML=FACE;
 
 const key=(ci,li)=>CH[ci].id+'-'+(li+1);
-function show(id){['home','chapter','game','editor','parent'].forEach(s=>$(s).classList.toggle('hidden',s!==id));closePicker()}
+function show(id){['home','chapter','game','editor','parent'].forEach(s=>$(s).classList.toggle('hidden',s!==id));closePicker();if(id!=='home'&&!(history.state&&history.state.ic))history.pushState({ic:1},'')}
 function chSolved(ci){return CH[ci].L.filter((_,li)=>S.stars[key(ci,li)]).length}
 function chStars(ci){return CH[ci].L.reduce((a,_,li)=>a+(S.stars[key(ci,li)]||0),0)}
 function chapterUnlocked(ci){return S.all||ci===0||chSolved(ci)>0||chSolved(ci-1)>=Math.ceil(CH[ci-1].L.length/2)}
@@ -549,8 +588,8 @@ let UID=0;
 function withIds(list){list.forEach(n=>{n.id='b'+(++UID);if(n.body)withIds(n.body)});return list}
 const G={lv:null,M:null,prog:{main:[],f1:[]},cur:{list:'main',i:0},sel:null,run:null,speed:1,busy:false,rot:0,timer:0};
 
-function startLevel(lv){hush();G.lv=lv;G.M=parseMap(lv.m);G.M.fo=!!lv.fo;G.ro=!!lv.pr;G.guess=null;G.tries=0;
- G.prog={main:withIds(parseProg(lv.pr?lv.s:(lv.st||''))),f1:withIds(parseProg(lv.pr?(lv.f||''):''))};G.cur={list:'main',i:G.prog.main.length};G.sel=null;
+function startLevel(lv){hush();G.lv=lv;G.M=parseMap(lv.m);G.M.fo=!!lv.fo;G.ro=!!lv.pr;G.guess=null;G.tries=0;G.hint=0;$('gHint').classList.remove('ready');
+ G.prog={main:withIds(parseProg(lv.pr?lv.s:(lv.st||''))),f1:withIds(parseProg(lv.pr?(lv.f||''):''))};G.cur={list:'main',i:G.prog.main.length};G.sel=null;G.sig=lv.st?progSig():'';
  G.hasF1=lv.p.includes('P')||(lv.pr&&!!lv.f);
  $('game').classList.toggle('pred',!!lv.pr);$('game').classList.remove('tried');
  $('gtitle').textContent=lv.sandbox?'Atölye · Benim bölümüm':`${lv.lab} · ${CH[lv.ci].t} · ${lv.n}`;
@@ -580,7 +619,7 @@ function renderBoard(){const M=G.M,b=$('board');b.style.setProperty('--c',M.w);b
 function resetBoard(){clearTimeout(G.timer);G.run=null;setBusy(false);const M=G.M,r=M.robot;
  $('board').querySelectorAll('.got,.lit').forEach(e=>e.classList.remove('got','lit'));
  $('board').querySelectorAll('.sensor,.pop').forEach(e=>e.remove());
- G.rot=r.d*90;G.k=0;G.done=0;placeRobot(r.x,r.y,true);$('rr').style.transform=`rotate(${G.rot}deg)`;$('robot').classList.remove('bump','noop','win');
+ G.rot=r.d*90;G.k=0;G.done=0;G.got=new Set();placeRobot(r.x,r.y,true);$('rr').style.transform=`rotate(${G.rot}deg)`;$('robot').classList.remove('bump','noop','win');
  document.querySelectorAll('#strips .run,#strips .err').forEach(e=>e.classList.remove('run','err'));
  renderHud()}
 function placeRobot(x,y,instant){const r=$('robot');if(instant){r.style.transition='none';r.querySelector('.rr').style.transition='none'}
@@ -641,7 +680,8 @@ function listHTML(list,k){const act=G.cur.list===k&&!G.ro;let h=`<div class="lis
  if(act&&G.cur.i===list.length)h+=CARET;
  if(!list.length&&!act)h+=`<span class="ph">${k==='main'||k==='f1'?'Buraya blok ekle':'boş'}</span>`;
  return h+'</div>'}
-function blkHTML(n,mini){const c=codeOf(n),b=BK[c],st=(!mini&&G.sel===n.id?' sel':'');const ida=mini?'':` data-id="${n.id}"`;
+function blkHTML(n,mini){if(n.t==='x')return `<div class="blk ${BK[n.c].cls}">${I[n.c]}<span>${BK[n.c].lab}</span></div>`;
+ const c=codeOf(n),b=BK[c],st=(!mini&&G.sel===n.id?' sel':'');const ida=mini?'':` data-id="${n.id}"`;
  if(!n.body){const lab=c==='P'?'':c==='+'?'Sayaç':b.lab;return `<div class="blk ${b.cls}${st}"${ida}>${I[c]}${lab?`<span>${lab}</span>`:''}</div>`}
  let head=`${I[c]}<span>${b.lab}</span>`;
  if(n.t==='rep')head+=`<button class="chip"${mini?'':` data-chip="${n.id}"`}>${n.n==='c'?'sayaç':n.n} kez</button>`;
@@ -770,16 +810,17 @@ function apply(e){const R=$('robot');R.classList.remove('noop','bump');if(e.type
  return 200}
 function finish(){const r=G.run;if(!r||r.over)return;r.over=true;setBusy(false);
  if(G.lv.pr){judge(r);return}
- if(r.status==='win'){win();return}
- if(r.status==='bump'){const t='Bonk! Pırıl\'ın önü kapalı. Kırmızı bloğa bak ve programı düzelt.';msg(t,'warn');talk('Bonk! Pırılın önü kapalı. Kırmızı bloğa bak.');return}
+ if(r.status==='win'){logTry(true);win();return}
+ const extra=logTry(false),say=(m,v)=>{msg(m+extra,'warn');talk((v||m)+extra)};
+ if(r.status==='bump'){const t='Bonk! Pırıl\'ın önü kapalı. Kırmızı bloğa bak ve programı düzelt.';say(t,'Bonk! Pırılın önü kapalı. Kırmızı bloğa bak.');return}
  mark(null);
- if(r.status==='loop'){msg('Pırıl çok uzun yürüdü! Döngü hiç bitmiyor olabilir.','warn');talk('Pırıl çok yoruldu. Döngü hiç bitmiyor olabilir.');return}
+ if(r.status==='loop'){say('Pırıl çok uzun yürüdü! Döngü hiç bitmiyor olabilir.','Pırıl çok yoruldu. Döngü hiç bitmiyor olabilir.');return}
  const left=r.total-r.done;let t;
  if(left>0){const M=G.M;let s=0,l=0;for(const k in M.tg)if(!G.got.has(k))M.tg[k]==='*'?s++:l++;
   t=`Program bitti ama ${[s?s+' yıldız':'',l?l+' lamba':''].filter(Boolean).join(' ve ')} kaldı. Biraz daha ekle!`}
  else if(r.needPark)t='Program bitti ama Pırıl kırmızı DUR karesinde durmadı. Tam orada durmalı!';
  else t='Neredeyse! Pırıl bayrağa ulaşamadı. Biraz daha ilerle.';
- msg(t,'warn');talk(t)}
+ say(t)}
 function win(){const lv=G.lv,n=countBlocks(G.prog.main)+countBlocks(G.prog.f1);$('robot').classList.add('win');mark(null);chime();confetti();
  if(lv.sandbox){msg('Bölümünü çözdün! Harika tasarım.','good');talk('Harika! Kendi bölümünü çözdün, Yavuz Selim.');
   modal(`<h2>🎉 Bölüm çözüldü!</h2><p>${n} blok kullandın.</p><div class="row"><button class="btn b-card" data-act="again">Tekrar dene</button><button class="btn b-go" data-act="edit">🛠 Atölyeye dön</button></div>`,{again:()=>{closeModal();resetBoard()},edit:()=>{closeModal();openEditor()}});return}
@@ -796,7 +837,7 @@ function guessCell(x,y){if(G.busy||!G.lv.pr)return;if(G.run)resetBoard();G.guess
 function judge(r){const lv=G.lv,g=G.guess,cell=g&&$('c'+g.x+'_'+g.y);
  if(!g){msg('Pırıl burada durdu. Şimdi bir kareye dokunup tahminini yap!');return}
  G.tries++;renderHud();
- const ok=g&&r.status==='end'&&r.x===g.x&&r.y===g.y;
+ const ok=g&&r.status==='end'&&r.x===g.x&&r.y===g.y;logTry(ok);
  if(!ok){if(cell)cell.classList.add('guess','bad');$('game').classList.add('tried');
   const t='Pırıl başka bir karede durdu! Adım düğmesiyle programı satır satır izle, sonra yeni bir kareye dokunup tekrar dene.';msg(t,'warn');talk('Pırıl başka bir karede durdu. Adım adım izleyip tekrar dene.');G.guess=null;return}
  if(cell)cell.classList.add('guess','good');$('robot').classList.add('win');chime();confetti();
@@ -809,7 +850,34 @@ function openChapterOrStart(n){startLevel(n)}
 function confetti(){const cols=['#ffd54a','#2fae5b','#e8453c','#2f7be8','#ff8a3d','#c06bff'];for(let i=0;i<40;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%cols.length];c.style.animationDuration=(1.6+Math.random()*1.6)+'s';c.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3800)}}
 
 $('gBack').onclick=()=>{hush();clearTimeout(G.timer);setBusy(false);if(G.lv&&G.lv.sandbox)openEditor();else openChapter(G.lv?G.lv.ci:0)};
-$('gHint').onclick=()=>{const lv=G.lv;let t=lv.h||'';if(!lv.sandbox&&!lv.pr)t+=` En iyi çözüm ${lv.par} blok.`;msg(t);talk(t)};
+/* kademeli ipucu: 1 yön gösterir, 2 gereken bloklar / hatanın bölgesi, 3 yarım iskelet / hatanın yeri */
+$('gHint').onclick=()=>{const lv=G.lv;hush();closePicker();if(lv.sandbox){msg(lv.h);talk(lv.h);return}
+ if(G.busy){clearTimeout(G.timer);setBusy(false)}
+ const f=logOf(lv).f,mx=lv.pr||f>=HINT_AT[2]?3:f>=HINT_AT[1]?2:1;
+ const again=G.hint>=mx;G.hint=Math.min(G.hint+1,mx);const wait=again&&mx<3?HINT_AT[mx]-f:0;
+ if(G.hint>=mx)$('gHint').classList.remove('ready');
+ const L=logOf(lv);if(!S.stars[lv.key]&&G.hint>L.h)L.h=G.hint;save();
+ showHint(G.hint,wait?` Sonraki ipucu ${wait} deneme sonra açılacak.`:'')};
+function showHint(k,tail){const lv=G.lv,say=t=>{t='💡 '+t+tail;msg(t);talk(t)};
+ if(k===1){say((lv.h||'')+(lv.pr?'':` En iyi çözüm ${lv.par} blok.`));return}
+ if(lv.pr){const w=halfWay(G.M,G.prog.main,G.prog.f1);
+  if(k===2){say(`Pırıl bu programda toplam ${w.moves} adım atıyor ve ${w.turns} kez dönüyor. Parmağınla say!`);return}
+  if(G.run)resetBoard();$('c'+w.x+'_'+w.y).classList.add('mid');say(`Sarı kareye bak: ilk ${w.at} hareketten sonra Pırıl orada olur. Gerisini sen takip et!`);return}
+ const sol=parseProg(lv.s),f1=parseProg(lv.f||'');
+ if(lv.st){const mine=G.prog.main,p=samePrefix(mine,sol);
+  if(p>=mine.length){say(p>=sol.length?'Programın doğru görünüyor. Çalıştır!':'Buraya kadar her şey doğru, ama program eksik. Sonuna ne eklemelisin?');return}
+  if(k===2){say(p?`İlk ${p} blok doğru görünüyor. Hatayı ondan sonra ara!`:'En baştaki bloğa dikkatle bak!');return}
+  resetBoard();mark(mine[p].id,'err');say(`Kırmızı çerçeveli bloğa bak. Orada ${p+1}. sırada ne olmalı?`);return}
+ const row=(t,h)=>`<div class="txt" style="font-weight:800">${t}</div><div class="skel">${h}</div>`;
+ let body,voice;
+ if(k===2){const names=[],cnt=list=>{const m=new Map();(function w(l){for(const n of l){const c=codeOf(n);m.has(c)?m.get(c).k++:m.set(c,{k:1,n});if(n.body)w(n.body)}})(list);
+   return [...m].map(([c,{k,n}])=>{const l=c==='P'?'F1':BK[c].lab;if(!names.includes(l))names.push(l);return `<span class="n">${k} ×</span>${blkHTML(n.body?{t:'x',c}:n,true)}`}).join('')};
+  body=row('Program için gereken bloklar:',cnt(sol))+(f1.length?row('F1 için gereken bloklar:',cnt(f1)):'');
+  voice='Bu bloklara ihtiyacın var: '+names.join(', ')+'. Hangi sırayla dizersin?'}
+ else{body=row('Program şöyle başlıyor:',miniProg(skeleton(sol)))+(f1.length?row('F1 şöyle başlıyor:',miniProg(skeleton(f1))):'');
+  voice='Çözümün bir kısmını gösterdim. Soru işaretlerini sen bul!'}
+ talk(voice+tail);
+ modal(`<h2>💡 ${k===2?'Hangi bloklar?':'Yarısı benden'}</h2>${body}<p>${k===2?'Hangi sırayla dizersin?':'Soru işaretlerini sen bul!'}${tail}</p><div class="row"><button class="btn b-go" data-act="ok">Deneyeyim! 💪</button></div>`,{ok:()=>{hush();closeModal()}})}
 
 /* modal */
 function modal(html,acts){$('mcard').innerHTML=html;$('modal').classList.remove('hidden');$('mcard').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>acts[b.dataset.act]())}
@@ -843,6 +911,24 @@ $('ePlay').onclick=()=>{const rows=sandRows(),M=parseMap(rows);
  startLevel({sandbox:true,key:'sandbox',n:'Benim bölümüm',m:rows.slice(),p:'FLRAnPijkWUYM+E',max:40,fmax:15,par:0,h:'Kendi bölümünü programla. Bütün bloklar açık!'})};
 
 /* ---- ebeveyn ---- */
+// Takıldığı bölüme göre, çözümü söylemeden sorulabilecek soru
+const ASK={1:'Pırıl şu an hangi yöne bakıyor? İleri dersen nereye gider?',2:'Pırıl hangi blokta beklediğinden farklı davrandı?',3:'Hangi hareketler tekrar ediyor? Bir turu bana anlatır mısın?',8:'Parmağınla takip eder misin? Bu satırdan sonra Pırıl nerede?',4:'Hangi parçayı birden çok kez yapıyorsun? Ona F1 desek?',5:'Pırıl bu karede neyi kontrol etmeli? Cevap hayırsa ne olur?',7:'Bu renge basınca Pırıl ne yapmalı?',6:'Bu turda sayaç kaç? Sonraki turda kaç olacak?'};
+function renderSummary(){let total=0,max=0;
+ const nm=l=>`<b>${l.lab} ${l.n}</b> (${CH[l.ci].t})`,L=l=>S.log[l.key]||{n:0,f:0,h:0,d:0};
+ const stuck=LV.filter(l=>!S.stars[l.key]&&L(l).n>=3).sort((a,b)=>L(b).d-L(a).d).slice(0,3);
+ const hard=LV.filter(l=>S.stars[l.key]&&(L(l).n>=5||L(l).h>=2)).sort((a,b)=>L(b).n-L(a).n).slice(0,4);
+ const known=LV.filter(l=>S.stars[l.key]&&L(l).n),first=known.filter(l=>L(l).n===1).length,last=Math.max(0,...LV.map(l=>L(l).d));
+ let h='<h3 style="margin-top:0">Yavuz Selim nasıl gidiyor?</h3>';
+ if(last)h+=`<p>Son oynama: ${new Date(last).toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'})}</p>`;
+ if(!known.length&&!stuck.length)h+='<p>Deneme sayıları, bundan sonra oynadığı görevlerle burada birikecek.</p>';
+ for(const l of stuck)h+=`<div class="note">Şu an takıldığı görev: ${nm(l)}, ${L(l).n} deneme.<br>Şunu sorabilirsiniz: <i>"${ASK[CH[l.ci].id]}"</i></div>`;
+ if(hard.length)h+=`<p>Uğraşarak çözdükleri: ${hard.map(l=>`${nm(l)}, ${L(l).n} deneme`).join('; ')}. Vazgeçmediği için bunları özellikle kutlayın.</p>`;
+ if(known.length)h+=`<p>Kaydı tutulan ${known.length} çözülmüş görevin ${first} tanesini ilk denemede çözdü.</p>`;
+ const det=CH.map((c,ci)=>{const s=chStars(ci);total+=s;max+=c.L.length*3;
+  const rows=c.L.map(l=>{const st=S.stars[l.key]||0,g=L(l);return `<tr><td>${l.li+1}. ${l.n}</td><td>${st?'⭐'.repeat(st):g.n?'deniyor':'–'}</td><td>${g.n||'–'}</td><td>${g.h?g.h+' / 3':'–'}</td></tr>`}).join('');
+  return `<details><summary>${ci+1}. ${c.t}: ${chSolved(ci)} / ${c.L.length} görev, ⭐ ${s} / ${c.L.length*3}</summary><table><tr><th>Görev</th><th>Sonuç</th><th>Deneme</th><th>İpucu</th></tr>${rows}</table></details>`}).join('');
+ $('pprog').innerHTML=h+`<p><b>Toplam: ⭐ ${total} / ${max}</b></p>${det}<p style="font-size:16px;opacity:.75">Deneme: görevi ilk kez çözene kadar çalıştırdığı farklı program sayısı. İpucu: açtığı en ileri ipucu (3 en açık olanı). Eski sürümde çözülen görevlerde "–" görünür.</p>`}
+
 function openParent(){hush();
  $('ptxt').innerHTML=`<p>Bu oyun, Yavuz Selim'in ekran başında <b>kendi kendine</b> kodlamaya başlaması için hazırlandı. Okuma yükü az, bloklar büyük; her görevde küçük robot Pırıl'ı bir program yazarak hedefe götürüyor.</p>
  <h3>Öğrettiği kavramlar</h3><ul>
@@ -861,19 +947,34 @@ function openParent(){hush();
  <h3>Küçük öneriler</h3><ul>
  <li>Günde 15–20 dakika yeterli. Takıldığında çözümü söylemek yerine "Pırıl şu an hangi yöne bakıyor?" gibi sorular sorun.</li>
  <li>Programını size <b>sesli anlatmasını</b> isteyin; bu, kavramı pekiştirmenin en iyi yolu.</li>
+ <li>💡 düğmesi kademelidir: önce yön gösterir, 2 başarısız denemeden sonra gereken blokları, 4 denemeden sonra çözümün yarısını açar. Hata Ayıklama'da hatanın yerini daraltır, Tahmin Et'te yarı yolu gösterir. Çözümün tamamını hiç vermez ve yıldız eksiltmez.</li>
  <li>"Adım" düğmesi programı tek tek çalıştırır; hata ayıklamada çok işe yarar.</li>
  <li>Atölye bölümünde kendi bölümünü tasarlayıp size çözdürebilir.</li></ul>
  <p style="opacity:.7">İlerleme bu tablette (tarayıcıda) saklanır; internete bir şey gönderilmez.</p>`;
- let total=0,max=0;const rows=CH.map((c,ci)=>{const s=chStars(ci);total+=s;max+=c.L.length*3;return `<li><b>${ci+1}. ${c.t}:</b> ${chSolved(ci)} / ${c.L.length} görev, ⭐ ${s} / ${c.L.length*3}</li>`}).join('');
- $('pprog').innerHTML=`<h3 style="margin-top:0">İlerleme</h3><ul>${rows}</ul><p><b>Toplam: ⭐ ${total} / ${max}</b></p>`;
+ renderSummary();renderInstall();
  voiceBtns();show('parent')}
 $('toParent').onclick=openParent;$('pBack').onclick=goHome;
 $('pAll').onclick=()=>{S.all=!S.all;save();voiceBtns();toast(S.all?'Tüm bölümler açıldı':'Bölümler sırayla açılacak')};
-$('pReset').onclick=()=>{if(confirm('Tüm yıldızlar ve ilerleme silinsin mi?')){S.stars={};S.seen={};save();openParent();toast('İlerleme sıfırlandı')}};
+$('pReset').onclick=()=>{if(confirm('Tüm yıldızlar ve ilerleme silinsin mi?')){S.stars={};S.seen={};S.log={};save();openParent();toast('İlerleme sıfırlandı')}};
+
+/* ---- kurulum, internetsiz çalışma, geri tuşu ---- */
+let instEv=null;
+const installed=()=>matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches&&!document.fullscreenElement;
+function renderInstall(){$('hInstall').classList.toggle('hidden',!instEv);
+ $('pinst').innerHTML=installed()?'<h3 style="margin-top:0">Tablete kurulu ✓</h3><p>Oyun uygulama olarak açık ve internetsiz de çalışır. İnternet varken açıldığında kendini günceller.</p>'
+ :`<h3 style="margin-top:0">Tablete kurma</h3><p>Chrome'da sağ üstteki <b>⋮</b> menüsünden <b>Ana ekrana ekle</b> ve ardından <b>Yükle</b> seçin. Oyun kendi ikonuyla, tam ekran açılır ve internetsiz de çalışır.</p><p>İlerleme kaybolmasın diye, oyunu daha önce hangi tarayıcıda oynadıysa oradan kurun.</p>`}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;renderInstall()});
+addEventListener('appinstalled',()=>{instEv=null;renderInstall();toast('Oyun tablete kuruldu!')});
+$('hInstall').onclick=async()=>{const e=instEv;if(!e)return;instEv=null;renderInstall();try{await e.prompt()}catch(_){}};
+if('serviceWorker'in navigator&&isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+try{navigator.storage.persist().catch(()=>{})}catch(e){}
+// Tabletin geri tuşu oyundan çıkarmak yerine bir önceki ekrana döner.
+addEventListener('popstate',()=>{const on=id=>!$(id).classList.contains('hidden');if(on('modal')){hush();closeModal()}
+ if(on('game'))$('gBack').onclick();else if(!on('home'))goHome()});
 
 /* başlangıç */
 (function(){const h=['Merhaba Yavuz Selim! Pırıl yeni komutlar öğrenmeye hazır.','Hoş geldin Yavuz Selim! Bugün Pırıl\'a ne öğreteceğiz?','Selam Yavuz Selim! Hadi bir robot programlayalım.'];
- $('hello').textContent=h[Math.floor(Math.random()*h.length)];renderHome();show('home')})();
+ $('hello').textContent=h[Math.floor(Math.random()*h.length)];renderHome();renderInstall();show('home')})();
 </script>
 </body>
 </html>

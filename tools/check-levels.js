@@ -5,8 +5,8 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.split('/*CORE-START*/')[1].split('/*CORE-END*/')[0];
-const { CH, LV, parseMap, parseProg, simulate, countBlocks, codeOf } =
-  new Function(core + ';return {CH,LV,parseMap,parseProg,simulate,countBlocks,codeOf}')();
+const { CH, LV, parseMap, parseProg, simulate, countBlocks, codeOf, skeleton, samePrefix, halfWay } =
+  new Function(core + ';return {CH,LV,parseMap,parseProg,simulate,countBlocks,codeOf,skeleton,samePrefix,halfWay}')();
 
 function codes(list, out = new Set()) { for (const n of list) { out.add(codeOf(n)); if (n.body) codes(n.body, out); } return out; }
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -32,6 +32,7 @@ function shortestFlat(M) {
   return Infinity;
 }
 
+const hides = l => l.some(n => n.t === '?' || n.n === '?' || (n.body && hides(n.body)));
 let fail = 0;
 for (const l of LV) {
   const errs = [];
@@ -41,6 +42,8 @@ for (const l of LV) {
     const r = simulate(M, parseProg(l.s), parseProg(l.f || ''));
     if (r.status !== 'end') errs.push(`tahmin programı temiz bitmiyor (${r.status})`);
     if (Object.keys(M.tg).length || M.flag) errs.push('tahmin haritasında hedef olmamalı');
+    const w = halfWay(M, parseProg(l.s), parseProg(l.f || ''));
+    if (w.x === r.x && w.y === r.y) errs.push('yarı yol ipucu bitiş karesini ele veriyor');
     const line = `${l.key.padEnd(4)} ${l.n.padEnd(22)} TAHMİN bitiş=(${r.x},${r.y}) başlangıç=(${M.robot.x},${M.robot.y})`;
     if (errs.length) { fail++; console.log('✗ ' + line + '\n    ' + errs.join('\n    ')); } else console.log('✓ ' + line);
     continue;
@@ -54,7 +57,9 @@ for (const l of LV) {
   const used = codes([...main, ...f1]);
   for (const c of used) if (!l.p.includes(c)) errs.push(`paletteki olmayan blok: ${c}`);
   if (f1.length && !l.p.includes('P')) errs.push('F1 var ama palette P yok');
+  if (!hides(skeleton(main))) errs.push('3. ipucu çözümün tamamını gösteriyor');
   if (l.st) {
+    if (samePrefix(parseProg(l.st), main) >= main.length) errs.push('hata yeri bulunamıyor');
     const st = parseProg(l.st), rs = simulate(M, st, []);
     if (rs.status === 'win') errs.push('hata ayıklama başlangıcı zaten kazanıyor');
     if (countBlocks(st) > l.max) errs.push('başlangıç programı sınırı aşıyor');
